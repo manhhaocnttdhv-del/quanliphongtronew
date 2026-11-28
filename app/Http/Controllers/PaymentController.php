@@ -91,19 +91,78 @@ class PaymentController extends Controller
         }
     }
 
-    public function paymentSuccess(Request $request)
+    public function paymentSuccess(Request $request, InvoicePaymentService $payments)
     {
         $data = $request->validate(['orderCode' => ['nullable', 'integer', 'min:1']]);
         $orderCode = $data['orderCode'] ?? null;
         $confirmed = false;
+        $requiresReview = false;
+        $activatedContractId = null;
+        $canCheckPayment = false;
+        $retryUrl = null;
         if ($orderCode && $request->user()) {
             $order = PaymentOrder::with('invoice.contract.tenant')->where('order_code', $orderCode)->first();
             if ($order && ($request->user()->hasRole('admin') || $order->invoice->contract->tenant->user_id === $request->user()->id)) {
+                if ($order->status === 'pending') {
+                    try {
+                        $this->synchronizePaidOrder($order, $payments);
+                    } catch (Throwable $exception) {
+                        Log::warning('PayOS payment confirmation failed.', [
+                            'order_id' => $order->id,
+                            'exception' => $exception::class,
+                        ]);
+                    }
+                }
+                $payments->completeConfirmedDeposit($order->invoice);
+                $order->refresh()->load('invoice.contract');
                 $confirmed = $order->status === 'paid';
+                $requiresReview = $order->status === 'review';
+                if ($confirmed && $order->invoice->type === 'deposit' && $order->invoice->contract->status === 'active') {
+                    $activatedContractId = $order->invoice->contract_id;
+                }
+                $canCheckPayment = $order->status === 'pending';
+                $check = max(0, min(12, $request->integer('check')));
+                if ($canCheckPayment && $check < 12) {
+                    $retryUrl = route('payment.success', ['orderCode' => $orderCode, 'check' => $check + 1]);
+                }
             }
         }
 
-        return view('payment.success', compact('orderCode', 'confirmed'));
+        return view('payment.success', compact(
+            'orderCode', 'confirmed', 'requiresReview', 'activatedContractId', 'canCheckPayment', 'retryUrl'
+        ));
+    }
+
+    private function synchronizePaidOrder(PaymentOrder $order, InvoicePaymentService $payments): void
+    {
+        // The SDK verifies the provider's response signature; return URL parameters are not payment evidence.
+        $information = $this->gateway()->getPaymentLinkInformation($order->order_code);
+        if (($information['status'] ?? null) !== 'PAID') {
+            return;
+        }
+
+        $information = validator($information, [
+            'orderCode' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'amountPaid' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'transactions' => ['required', 'array', 'min:1'],
+            'transactions.*.amount' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'transactions.*.reference' => ['required', 'string', 'max:150', 'distinct:strict'],
+        ])->validate();
+
+        if ((int) $information['orderCode'] !== $order->order_code
+            || (int) $information['amount'] !== (int) $order->amount
+            || (int) $information['amountPaid'] < (int) $order->amount
+            || array_sum(array_column($information['transactions'], 'amount')) !== (int) $information['amountPaid']) {
+            throw new RuntimeException('PayOS payment information does not match the order.');
+        }
+
+        // Reuse the webhook receipt references so either arrival order is safe.
+        DB::transaction(function () use ($information, $order, $payments) {
+            foreach ($information['transactions'] as $transaction) {
+                $payments->record($order->invoice, (int) $transaction['amount'], $transaction['reference'], $order);
+            }
+        }, 3);
     }
 
     public function paymentCancel(Request $request)

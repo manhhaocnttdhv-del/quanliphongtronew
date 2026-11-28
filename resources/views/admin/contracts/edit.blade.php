@@ -72,7 +72,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="deposit_refund">Tiền cọc thực trả lại khách (VNĐ)</label>
-                                    <input type="number" id="deposit_refund" name="deposit_refund"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="deposit_refund" name="deposit_refund"
                                            class="form-control @error('deposit_refund') is-invalid @enderror"
                                            value="{{ old('deposit_refund', (int)$contract->deposit_refund) }}">
                                     @error('deposit_refund')<div class="invalid-feedback">{{ $message }}</div>@enderror

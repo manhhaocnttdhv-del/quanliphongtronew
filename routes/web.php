@@ -58,9 +58,6 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('settlements/{settlement}', [\App\Http\Controllers\Admin\SettlementController::class, 'show'])->name('settlements.show');
     Route::post('settlements/{settlement}/refund', [\App\Http\Controllers\Admin\SettlementController::class, 'refund'])->name('settlements.refund');
     Route::get('settlements/{settlement}/evidence', [\App\Http\Controllers\Admin\SettlementController::class, 'evidence'])->name('settlements.evidence');
-    Route::get('reminders', [\App\Http\Controllers\Admin\ReminderController::class, 'index'])->name('reminders.index');
-    Route::put('reminders', [\App\Http\Controllers\Admin\ReminderController::class, 'update'])->name('reminders.update');
-    Route::post('reminders/send', [\App\Http\Controllers\Admin\ReminderController::class, 'send'])->name('reminders.send');
     Route::resource('expenses', \App\Http\Controllers\Admin\ExpenseController::class)->only(['index', 'create', 'store']);
     Route::post('expenses/{expense}/void', [\App\Http\Controllers\Admin\ExpenseController::class, 'void'])->name('expenses.void');
     Route::get('expenses/{expense}/evidence', [\App\Http\Controllers\Admin\ExpenseController::class, 'evidence'])->name('expenses.evidence');
@@ -81,11 +78,12 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 });
 
 // Tenant Portal - Giao diện dành riêng cho Người thuê
-Route::middleware(['auth', 'verified', 'role:tenant'])->prefix('tenant')->name('tenant.')->group(function () {
+Route::middleware(['auth', 'verified', 'role:tenant', \App\Http\Middleware\CompleteConfirmedDeposits::class])->prefix('tenant')->name('tenant.')->group(function () {
     Route::get('/dashboard', [\App\Http\Controllers\Tenant\DashboardController::class, 'index'])->name('dashboard');
     Route::resource('invoices', \App\Http\Controllers\Tenant\InvoiceController::class)->only(['index', 'show']);
     Route::resource('contracts', \App\Http\Controllers\Tenant\ContractController::class)->only(['index', 'show']);
     Route::resource('maintenance-tickets', \App\Http\Controllers\Tenant\MaintenanceTicketController::class)->except(['edit', 'destroy']);
+    Route::resource('announcements', \App\Http\Controllers\Tenant\AnnouncementController::class)->only(['index', 'show']);
 });
 
 Route::middleware('auth')->group(function () {
@@ -101,7 +99,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Customer Booking Routes - Cho người dùng đã đăng nhập đặt phòng online
-Route::middleware(['auth'])->prefix('booking')->name('booking.')->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\CompleteConfirmedDeposits::class])->prefix('booking')->name('booking.')->group(function () {
     Route::get('create', [CustomerBookingRequestController::class, 'create'])->name('create');
     Route::post('/', [CustomerBookingRequestController::class, 'store'])->name('store');
     Route::get('my-requests', [CustomerBookingRequestController::class, 'index'])->name('index');

@@ -1,18 +1,15 @@
+import { validateNumberInput } from './number-inputs';
+
 const money = value => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value)} đ`;
 
 function initMeters() {
     document.querySelectorAll('[data-meter-pair]').forEach(pair => {
         const previous = pair.querySelector('[data-meter-old]');
         const current = pair.querySelector('[data-meter-new]');
-        const error = pair.querySelector('[data-meter-error]');
+        current.dataset.numberMinField = previous.id;
         const validate = () => {
-            current.min = previous.value || '0';
-            const decreasing = previous.value !== '' && current.value !== '' && Number(current.value) < Number(previous.value);
-            const message = decreasing ? `${pair.dataset.meterLabel}: chỉ số mới phải bằng hoặc lớn hơn chỉ số cũ.` : '';
-            current.setCustomValidity(message);
-            current.setAttribute('aria-invalid', decreasing ? 'true' : 'false');
-            error.textContent = message;
-            error.hidden = !decreasing;
+            validateNumberInput(previous);
+            validateNumberInput(current, previous.dataset.numberTouched === 'true' || current.dataset.numberTouched === 'true');
         };
         pair.addEventListener('input', validate);
         validate();
@@ -111,6 +108,8 @@ function initNavigation() {
     if (!sidebar || !panel || !backdrop) return;
     const mobile = window.matchMedia('(max-width: 991px)');
     const toggles = [...document.querySelectorAll('.sidenav-toggler')];
+    const topbar = document.querySelector('#app-topbar');
+    const accountToggles = [...document.querySelectorAll('.topbar-toggler')];
     let opener;
     let wasOpen = false;
     const close = () => {
@@ -118,6 +117,9 @@ function initNavigation() {
     };
     const sync = () => {
         const open = mobile.matches && document.documentElement.classList.contains('nav_open');
+        const accountOpen = mobile.matches && document.documentElement.classList.contains('topbar_open');
+        accountToggles.forEach(toggle => toggle.setAttribute('aria-expanded', String(accountOpen)));
+        if (topbar) topbar.inert = mobile.matches && !accountOpen;
         toggles.forEach(toggle => {
             toggle.setAttribute('aria-controls', 'app-sidebar');
             toggle.setAttribute('aria-expanded', String(open));
@@ -135,6 +137,11 @@ function initNavigation() {
     }, true));
     document.querySelectorAll('[data-close-nav]').forEach(button => button.addEventListener('click', close));
     document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && mobile.matches && !wasOpen && document.documentElement.classList.contains('topbar_open')) {
+            event.preventDefault();
+            accountToggles.find(toggle => toggle.getClientRects().length)?.click();
+            accountToggles.find(toggle => toggle.getClientRects().length)?.focus();
+        }
         if (!wasOpen) return;
         if (event.key === 'Escape') { event.preventDefault(); close(); }
         if (event.key === 'Tab') {

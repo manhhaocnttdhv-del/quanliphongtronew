@@ -16,7 +16,19 @@ class TenantController extends Controller
      */
     public function index(Request $request)
     {
-        $tenants = Tenant::with(['user'])->latest()->paginate(15);
+        $validated = $request->validate(['q' => 'nullable|string|max:100']);
+        $search = trim($validated['q'] ?? '');
+        $tenants = Tenant::with('user')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('phone', 'like', '%'.$search.'%')
+                        ->orWhere('cccd', 'like', '%'.$search.'%')
+                        ->orWhereHas('user', fn ($user) => $user
+                            ->where('name', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%'));
+                });
+            })
+            ->latest()->orderByDesc('id')->paginate(15)->withQueryString();
         return view('admin.tenants.index', compact('tenants'));
     }
 

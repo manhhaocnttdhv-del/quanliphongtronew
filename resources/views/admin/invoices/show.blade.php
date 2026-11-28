@@ -63,36 +63,14 @@
                     <hr>
 
                     {{-- Chi phí breakdown --}}
-                    <table class="table table-borderless">
+                    <table class="table table-borderless ops-breakdown">
                         <tbody>
                             <tr>
                                 <td>{{ $invoice->type === 'deposit' ? 'Tiền đặt cọc' : 'Tiền phòng tháng '.$invoice->month.'/'.$invoice->year }}</td>
                                 <td class="text-end fw-semibold">{{ number_format($invoice->type === 'deposit' ? $invoice->total : $invoice->room_fee,0,',','.')}}đ</td>
                             </tr>
-                            @if($invoice->electricity_fee > 0 || $invoice->electricity_usage > 0)
-                            <tr>
-                                <td>
-                                    <i class="fas fa-bolt text-warning me-1"></i> Tiền Điện
-                                    <div class="small text-muted ms-3 mt-1">
-                                        Chỉ số: {{ $invoice->electricity_old }} ➔ {{ $invoice->electricity_new }}
-                                        (Tiêu thụ: {{ $invoice->electricity_usage }} kWh)
-                                    </div>
-                                </td>
-                                <td class="text-end fw-semibold text-danger align-middle">{{ number_format($invoice->electricity_fee,0,',','.')}}đ</td>
-                            </tr>
-                            @endif
-                            @if($invoice->water_fee > 0 || $invoice->water_usage > 0)
-                            <tr>
-                                <td>
-                                    <i class="fas fa-tint text-info me-1"></i> Tiền Nước
-                                    <div class="small text-muted ms-3 mt-1">
-                                        Chỉ số: {{ $invoice->water_old }} ➔ {{ $invoice->water_new }}
-                                        (Tiêu thụ: {{ $invoice->water_usage }} m³)
-                                    </div>
-                                </td>
-                                <td class="text-end fw-semibold text-primary align-middle">{{ number_format($invoice->water_fee,0,',','.')}}đ</td>
-                            </tr>
-                            @endif
+                            <x-invoice-utility-row :invoice="$invoice" kind="electricity" label="Tiền Điện" unit="kWh" icon="fa-bolt" />
+                            <x-invoice-utility-row :invoice="$invoice" kind="water" label="Tiền Nước" unit="m³" icon="fa-tint" />
                             @if($invoice->service_fee > 0)
                             <tr>
                                 <td>Phí Dịch Vụ (Rác, Wifi, Xe...)</td>

@@ -162,8 +162,8 @@
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Số ngày hạn thanh toán</label>
                                 <div class="input-group">
-                                    <input type="number" name="invoice_due_days" class="form-control @error('invoice_due_days') is-invalid @enderror"
-                                        value="{{ old('invoice_due_days', $finance['invoice_due_days'] ?? 10) }}" min="1" max="60">
+                                    <input type="text" data-number-input inputmode="numeric" name="invoice_due_days" class="form-control @error('invoice_due_days') is-invalid @enderror"
+                                        value="{{ old('invoice_due_days', $finance['invoice_due_days'] ?? 10) }}" data-min="1" data-max="60">
                                     <span class="input-group-text">ngày</span>
                                     @error('invoice_due_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -172,8 +172,8 @@
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Thuế VAT (%)</label>
                                 <div class="input-group">
-                                    <input type="number" name="vat_rate" class="form-control @error('vat_rate') is-invalid @enderror"
-                                        value="{{ old('vat_rate', $finance['vat_rate'] ?? 0) }}" min="0" max="100" step="0.5">
+                                    <input type="text" data-number-input inputmode="decimal" name="vat_rate" class="form-control @error('vat_rate') is-invalid @enderror"
+                                        value="{{ old('vat_rate', $finance['vat_rate'] ?? 0) }}" data-min="0" data-max="100" data-step="0.5">
                                     <span class="input-group-text">%</span>
                                     @error('vat_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -182,8 +182,8 @@
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Phí trả trễ / tháng (%)</label>
                                 <div class="input-group">
-                                    <input type="number" name="late_fee_rate" class="form-control @error('late_fee_rate') is-invalid @enderror"
-                                        value="{{ old('late_fee_rate', $finance['late_fee_rate'] ?? 2) }}" min="0" max="100" step="0.5">
+                                    <input type="text" data-number-input inputmode="decimal" name="late_fee_rate" class="form-control @error('late_fee_rate') is-invalid @enderror"
+                                        value="{{ old('late_fee_rate', $finance['late_fee_rate'] ?? 2) }}" data-min="0" data-max="100" data-step="0.5">
                                     <span class="input-group-text">%</span>
                                     @error('late_fee_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -303,12 +303,12 @@
                 <div class="card card-round text-center">
                     <div class="card-body py-4">
                         <div class="mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
-                             style="width:80px;height:80px;font-size:2rem;background:linear-gradient(135deg,#1d7af3,#6c48d2)">
+                             style="width:80px;height:80px;font-size:2rem;background:var(--bp-brand)">
                             {{ substr(auth()->user()->name, 0, 1) }}
                         </div>
                         <h5 class="mb-0 fw-bold">{{ auth()->user()->name }}</h5>
                         <p class="text-muted small mb-2">{{ auth()->user()->email }}</p>
-                        <span class="badge" style="background:rgba(29,122,243,.15);color:#1d7af3">Quản trị viên</span>
+                        <span class="badge" style="background:var(--bp-brand-soft);color:var(--bp-brand)">Quản trị viên</span>
                     </div>
                 </div>
             </div>
@@ -389,9 +389,10 @@
     <style>
         .nav-settings {
             background: #fff;
-            border-radius: 12px;
+            border-radius: 6px;
             padding: 6px;
-            box-shadow: 0 2px 12px rgba(0,0,0,.06);
+            box-shadow: none;
+            border-bottom: 1px solid var(--bp-line);
             gap: 4px;
             flex-wrap: wrap;
         }
@@ -404,13 +405,13 @@
             transition: all .2s;
         }
         .nav-settings .nav-link:hover {
-            background: #f0f4ff;
-            color: #1d7af3;
+            background: var(--bp-brand-soft);
+            color: var(--bp-brand);
         }
         .nav-settings .nav-link.active {
-            background: #1d7af3;
+            background: var(--bp-brand);
             color: #fff !important;
-            box-shadow: 0 4px 12px rgba(29,122,243,.3);
+            box-shadow: none;
         }
     </style>
     <script>

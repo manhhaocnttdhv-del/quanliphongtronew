@@ -31,6 +31,9 @@
 
 <div class="row g-4">
     <div class="col-lg-8">
+        @if($booking->contract)
+        <x-rental-progress :booking="$booking" />
+        @endif
         <div class="card card-c">
             <div class="card-body">
                 <h5 class="mb-3"><i class="fas fa-home me-2 text-primary"></i>Thông tin phòng</h5>

@@ -128,6 +128,7 @@
 </footer>
 <script src="{{ asset('kaiadmin/js/core/popper.min.js') }}"></script>
 <script src="{{ asset('kaiadmin/js/core/bootstrap.min.js') }}"></script>
+@vite('resources/js/number-inputs.js')
 @stack('scripts')
 </body>
 </html>

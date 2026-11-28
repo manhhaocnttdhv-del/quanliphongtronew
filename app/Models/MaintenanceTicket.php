@@ -15,6 +15,18 @@ class MaintenanceTicket extends Model
         'resolved_at' => 'datetime',
     ];
 
+    public const STATUS_LABELS = [
+        'pending' => 'Chờ xử lý',
+        'in_progress' => 'Đang sửa',
+        'done' => 'Đã xong',
+        'cancelled' => 'Đã huỷ',
+    ];
+
+    public function updates()
+    {
+        return $this->hasMany(MaintenanceTicketUpdate::class)->orderByDesc('id');
+    }
+
     /**
      * Mối quan hệ: Sự cố thuộc về Hợp đồng nào (có thể lấy Room và Tenant thông qua đây).
      */

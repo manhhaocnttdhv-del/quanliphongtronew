@@ -7,8 +7,12 @@
                 <div class="card-title">Danh sách Báo cáo</div>
                 @if($contract)
                 <a href="{{ route('tenant.maintenance-tickets.create') }}" class="btn btn-warning btn-sm btn-round">
-                    <i class="fas fa-plus me-1"></i> Gửi Báo Cáo Mới
+                    <i class="fas fa-plus me-1" aria-hidden="true"></i> Tạo báo cáo
                 </a>
+                @else
+                <button type="button" class="btn btn-warning btn-sm btn-round" disabled aria-describedby="maintenance-requirement">
+                    <i class="fas fa-plus me-1" aria-hidden="true"></i> Tạo báo cáo
+                </button>
                 @endif
             </div>
         </div>
@@ -21,6 +25,16 @@
         @endif
 
         <div class="card-body">
+            @unless($contract)
+            <div id="maintenance-requirement" class="alert alert-info">
+                Chức năng báo sự cố được mở khi hợp đồng có hiệu lực.
+                @if($pendingBooking)
+                <a href="{{ route('booking.show', $pendingBooking) }}" class="fw-bold d-block mt-2">Tiếp tục thủ tục thuê</a>
+                @else
+                Vui lòng liên hệ quản lý nếu bạn đã nhận phòng nhưng chưa thấy hợp đồng.
+                @endif
+            </div>
+            @endunless
             @if($tickets->isEmpty())
             <div class="text-center py-5">
                 <i class="fas fa-tools fa-3x text-muted mb-3 opacity-50"></i>

@@ -30,7 +30,11 @@ class InvoiceController extends Controller
             $query->where('year', $request->year);
         }
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            if ($request->status === 'overdue') {
+                $query->whereNull('voided_at')->whereDate('due_date', '<', today())->where('debt', '>', 0);
+            } else {
+                $query->where('status', $request->status);
+            }
         }
 
         $invoices = $query->paginate(15)->withQueryString();

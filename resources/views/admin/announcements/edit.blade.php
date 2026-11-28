@@ -85,6 +85,10 @@
                                         <i class="fas fa-check-circle text-success me-1"></i>
                                         Đã đăng lúc: <strong>{{ \Carbon\Carbon::parse($announcement->published_at)->format('H:i d/m/Y') }}</strong>
                                     </span>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="withdraw" name="withdraw" value="1">
+                                        <label class="form-check-label text-danger" for="withdraw">Thu hồi về bản nháp</label>
+                                    </div>
                                     @endif
                                 </div>
                             </div>

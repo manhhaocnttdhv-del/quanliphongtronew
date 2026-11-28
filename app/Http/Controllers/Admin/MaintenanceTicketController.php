@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MaintenanceTicket;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
+use App\Services\MaintenanceTicketService;
 
 class MaintenanceTicketController extends Controller
 {
@@ -39,28 +39,24 @@ class MaintenanceTicketController extends Controller
 
     public function show(MaintenanceTicket $maintenanceTicket)
     {
-        $maintenanceTicket->load(['contract.room.house', 'contract.tenant.user']);
+        $maintenanceTicket->load(['contract.room.house', 'contract.tenant.user', 'updates.actor']);
         return view('admin.maintenance-tickets.show', compact('maintenanceTicket'));
     }
 
     public function edit(MaintenanceTicket $maintenanceTicket)
     {
-        $maintenanceTicket->load(['contract.room.house', 'contract.tenant.user']);
+        $maintenanceTicket->load(['contract.room.house', 'contract.tenant.user', 'updates.actor']);
         return view('admin.maintenance-tickets.edit', compact('maintenanceTicket'));
     }
 
-    public function update(Request $request, MaintenanceTicket $maintenanceTicket)
+    public function update(Request $request, MaintenanceTicket $maintenanceTicket, MaintenanceTicketService $service)
     {
         $validated = $request->validate([
             'status' => 'required|in:pending,in_progress,done,cancelled',
-            'admin_response' => 'nullable|string',
+            'admin_response' => 'nullable|string|max:5000',
         ]);
 
-        if ($validated['status'] == 'done' && $maintenanceTicket->status != 'done') {
-            $validated['resolved_at'] = Carbon::now();
-        }
-
-        $maintenanceTicket->update($validated);
+        $service->update($maintenanceTicket, $request->user(), $validated);
 
         return redirect()->route('admin.maintenance-tickets.index')->with('success', 'Đã cập nhật trạng thái xử lý sự cố!');
     }

@@ -65,7 +65,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="monthly_price">Tiền phòng xuất hóa đơn (VNĐ/tháng) <span class="text-danger">*</span></label>
-                                    <input type="number" id="monthly_price" name="monthly_price" class="form-control @error('monthly_price') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="monthly_price" name="monthly_price" class="form-control @error('monthly_price') is-invalid @enderror"
                                            value="{{ old('monthly_price') }}" required placeholder="VD: 3000000">
                                     @error('monthly_price')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -73,7 +73,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="deposit">Tiền cọc (VNĐ) <span class="text-danger">*</span></label>
-                                    <input type="number" id="deposit" name="deposit" class="form-control @error('deposit') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="deposit" name="deposit" class="form-control @error('deposit') is-invalid @enderror"
                                            value="{{ old('deposit', 0) }}" required>
                                     @error('deposit')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -97,7 +97,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="occupants">Số người ở thực tế <span class="text-danger">*</span></label>
-                                    <input type="number" id="occupants" name="occupants" class="form-control @error('occupants') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="1" inputmode="numeric" id="occupants" name="occupants" class="form-control @error('occupants') is-invalid @enderror"
                                            value="{{ old('occupants', 1) }}" required>
                                     @error('occupants')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>

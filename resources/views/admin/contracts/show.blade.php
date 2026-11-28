@@ -1,6 +1,10 @@
 <x-app-layout>
     <x-slot name="header">Chi tiết Hợp Đồng HD-{{ str_pad($contract->id,4,'0',STR_PAD_LEFT) }}</x-slot>
 
+    @if($contract->bookingRequest)
+    <x-rental-progress :booking="$contract->bookingRequest" />
+    @endif
+
     <div class="row">
         <div class="col-lg-8">
             {{-- Contract Info --}}
@@ -13,6 +17,10 @@
                                 <span class="badge badge-success ms-2">Đang hiệu lực</span>
                             @elseif($contract->status=='expired')
                                 <span class="badge badge-secondary ms-2">Hết hạn</span>
+                            @elseif($contract->status=='draft')
+                                <span class="badge badge-warning ms-2">Chờ hoàn tất thủ tục</span>
+                            @elseif($contract->status=='cancelled')
+                                <span class="badge badge-secondary ms-2">Đã hủy</span>
                             @else
                                 <span class="badge badge-danger ms-2">Đã thanh lý</span>
                             @endif
@@ -34,10 +42,10 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    <div class="row">
+    <div class="row">
                         <div class="col-md-6">
                             <h6 class="fw-bold text-primary"><i class="fas fa-door-open me-1"></i> Phòng thuê</h6>
-                            <table class="table table-sm table-borderless mb-3">
+                            <table class="table table-sm table-borderless mb-3 contract-meta-table">
                                 <tr><td class="text-muted">Phòng</td><td class="fw-bold text-primary fs-5">{{ $contract->room->name }}</td></tr>
                                 <tr><td class="text-muted">Chi nhánh</td><td>{{ $contract->room->house->name }}</td></tr>
                                 <tr><td class="text-muted">Địa chỉ</td><td>{{ $contract->room->house->address }}</td></tr>
@@ -46,7 +54,7 @@
                         </div>
                         <div class="col-md-6">
                             <h6 class="fw-bold text-primary"><i class="fas fa-user me-1"></i> Khách thuê</h6>
-                            <table class="table table-sm table-borderless mb-3">
+                            <table class="table table-sm table-borderless mb-3 contract-meta-table">
                                 <tr><td class="text-muted">Họ tên</td><td class="fw-bold">{{ $contract->tenant->user->name }}</td></tr>
                                 <tr><td class="text-muted">Email</td><td>{{ $contract->tenant->user->email }}</td></tr>
                                 <tr><td class="text-muted">CCCD</td><td class="font-monospace">{{ $contract->tenant->cccd ?? 'N/A' }}</td></tr>

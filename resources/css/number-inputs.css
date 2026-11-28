@@ -1,0 +1,16 @@
+input[data-number-input] {
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+    scroll-margin-block: 110px 100px;
+}
+input.form-control[data-number-input] { min-height: 44px; }
+input[data-number-input][readonly] { background-color: #f4f6f7; color: #59636c; }
+input[data-number-input][aria-invalid='true'] { border-color: #ad3e37; }
+input[data-number-input][aria-invalid='true']:focus { box-shadow: 0 0 0 3px #ad3e371a; }
+.number-input-error { display: block; width: 100%; margin-top: 6px; color: #ad3e37; font-size: 12px; line-height: 1.5; }
+.number-input-error[hidden] { display: none; }
+.input-group > .number-input-error { flex-basis: 100%; }
+@media (max-width: 767px) {
+    input[data-number-input][inputmode] { font-size: 16px; }
+    input.form-control[data-number-input] { min-height: 46px; font-size: 16px; }
+}

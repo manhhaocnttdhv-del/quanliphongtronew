@@ -52,14 +52,14 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="room_fee">Tiền phòng <span class="text-danger">*</span></label>
-                                    <input type="number" id="room_fee" name="room_fee" class="form-control @error('room_fee') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="room_fee" name="room_fee" class="form-control @error('room_fee') is-invalid @enderror"
                                            value="{{ old('room_fee', (int)$invoice->room_fee) }}" required>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="service_fee">Thu khác (Rác, Wifi, Xe...) <span class="text-danger">*</span></label>
-                                    <input type="number" id="service_fee" name="service_fee" class="form-control @error('service_fee') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="service_fee" name="service_fee" class="form-control @error('service_fee') is-invalid @enderror"
                                            value="{{ old('service_fee', (int)$invoice->service_fee) }}" required>
                                 </div>
                             </div>
@@ -70,28 +70,28 @@
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label for="electricity_old">Chỉ số cũ <span class="text-danger">*</span></label>
-                                    <input type="number" id="electricity_old" name="electricity_old" class="form-control @error('electricity_old') is-invalid @enderror"
-                                           value="{{ old('electricity_old', (int)$invoice->electricity_old) }}" required>
+                                    <input type="text" data-number-input data-min="0" data-step="0.01" inputmode="decimal" id="electricity_old" name="electricity_old" class="form-control @error('electricity_old') is-invalid @enderror"
+                                           value="{{ old('electricity_old', $invoice->electricity_old) }}" required>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label for="electricity_new">Chỉ số mới <span class="text-danger">*</span></label>
-                                    <input type="number" id="electricity_new" name="electricity_new" class="form-control @error('electricity_new') is-invalid @enderror"
-                                           value="{{ old('electricity_new', (int)$invoice->electricity_new) }}" required>
+                                    <input type="text" data-number-input data-number-min-field="electricity_old" data-min="0" data-step="0.01" inputmode="decimal" id="electricity_new" name="electricity_new" class="form-control @error('electricity_new') is-invalid @enderror"
+                                           value="{{ old('electricity_new', $invoice->electricity_new) }}" required>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Đơn giá</label>
-                                    <input type="text" id="electricity_price" class="form-control" 
+                                    <label for="electricity_price">Đơn giá (đ/kWh)</label>
+                                    <input type="text" data-number-input inputmode="numeric" data-min="0" id="electricity_price" class="form-control"
                                         value="{{ $invoice->electricity_usage > 0 ? round($invoice->electricity_fee / $invoice->electricity_usage) : 0 }}">
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label for="electricity_fee">Thành tiền (Điện) <span class="text-danger">*</span></label>
-                                    <input type="number" id="electricity_fee" name="electricity_fee" class="form-control fw-bold @error('electricity_fee') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="electricity_fee" name="electricity_fee" class="form-control fw-bold @error('electricity_fee') is-invalid @enderror"
                                            value="{{ old('electricity_fee', (int)$invoice->electricity_fee) }}" readonly required>
                                 </div>
                             </div>
@@ -102,28 +102,28 @@
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label for="water_old">Chỉ số cũ <span class="text-danger">*</span></label>
-                                    <input type="number" id="water_old" name="water_old" class="form-control @error('water_old') is-invalid @enderror"
-                                           value="{{ old('water_old', (int)$invoice->water_old) }}" required>
+                                    <input type="text" data-number-input data-min="0" data-step="0.01" inputmode="decimal" id="water_old" name="water_old" class="form-control @error('water_old') is-invalid @enderror"
+                                           value="{{ old('water_old', $invoice->water_old) }}" required>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label for="water_new">Chỉ số mới <span class="text-danger">*</span></label>
-                                    <input type="number" id="water_new" name="water_new" class="form-control @error('water_new') is-invalid @enderror"
-                                           value="{{ old('water_new', (int)$invoice->water_new) }}" required>
+                                    <input type="text" data-number-input data-number-min-field="water_old" data-min="0" data-step="0.01" inputmode="decimal" id="water_new" name="water_new" class="form-control @error('water_new') is-invalid @enderror"
+                                           value="{{ old('water_new', $invoice->water_new) }}" required>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label>Đơn giá</label>
-                                    <input type="text" id="water_price" class="form-control" 
+                                    <label for="water_price">Đơn giá (đ/m³)</label>
+                                    <input type="text" data-number-input inputmode="numeric" data-min="0" id="water_price" class="form-control"
                                         value="{{ $invoice->water_usage > 0 ? round($invoice->water_fee / $invoice->water_usage) : 0 }}">
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label for="water_fee">Thành tiền (Nước) <span class="text-danger">*</span></label>
-                                    <input type="number" id="water_fee" name="water_fee" class="form-control fw-bold @error('water_fee') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="water_fee" name="water_fee" class="form-control fw-bold @error('water_fee') is-invalid @enderror"
                                            value="{{ old('water_fee', (int)$invoice->water_fee) }}" readonly required>
                                 </div>
                             </div>
@@ -134,7 +134,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="paid_amount">Số tiền đã thu thực tế (VNĐ) <span class="text-danger">*</span></label>
-                                    <input type="number" id="paid_amount" name="paid_amount"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="paid_amount" name="paid_amount"
                                            class="form-control form-control-lg fw-bold @error('paid_amount') is-invalid @enderror"
                                            value="{{ old('paid_amount', (int)$invoice->paid_amount) }}" required>
                                     @error('paid_amount')<div class="invalid-feedback">{{ $message }}</div>@enderror

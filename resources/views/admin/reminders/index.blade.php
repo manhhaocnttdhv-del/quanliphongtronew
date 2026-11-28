@@ -9,7 +9,7 @@
         </div>
         <div class="row g-3 mb-3">
             @foreach(['reminder_before_days' => ['Nhắc trước hạn hóa đơn (ngày)', 3, 0, 30], 'reminder_repeat_days' => ['Lặp nhắc nợ sau (ngày)', 7, 1, 30], 'reminder_contract_days' => ['Nhắc trước hết hợp đồng (ngày)', 30, 1, 90]] as $key => [$label, $default, $min, $max])
-            <div class="col-md-4"><label class="form-label" for="{{ $key }}">{{ $label }}</label><input class="form-control" id="{{ $key }}" type="number" min="{{ $min }}" max="{{ $max }}" name="{{ $key }}" value="{{ old($key, \App\Models\Setting::get($key, $default)) }}" required></div>
+            <div class="col-md-4"><label class="form-label" for="{{ $key }}">{{ $label }}</label><input class="form-control" id="{{ $key }}" type="text" data-number-input inputmode="numeric" data-min="{{ $min }}" data-max="{{ $max }}" name="{{ $key }}" value="{{ old($key, \App\Models\Setting::get($key, $default)) }}" required></div>
             @endforeach
         </div>
         <button class="btn btn-primary"><i class="fas fa-save me-1" aria-hidden="true"></i> Lưu lịch nhắc</button>

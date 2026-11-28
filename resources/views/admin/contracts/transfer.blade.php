@@ -61,17 +61,17 @@
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label fw-bold">Tiền cọc chuyển sang (VNĐ) <span class="text-danger">*</span></label>
-                                <input type="number" name="deposit_transfer" class="form-control" value="{{ old('deposit_transfer', (int)$contract->deposit) }}" required>
+                                <input type="text" data-number-input data-max="99999999999" data-min="0" inputmode="numeric" name="deposit_transfer" class="form-control" value="{{ old('deposit_transfer', (int)$contract->deposit) }}" required>
                                 <small class="text-muted">Mặc định giữ nguyên tiền cọc từ phòng cũ.</small>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label fw-bold">Giá thuê phòng mới (VNĐ/Tháng) <span class="text-danger">*</span></label>
-                                <input type="number" name="new_monthly_price" id="new_monthly_price" class="form-control" value="{{ old('new_monthly_price') }}" required>
+                                <input type="text" data-number-input data-max="99999999999" data-min="0" inputmode="numeric" name="new_monthly_price" id="new_monthly_price" class="form-control" value="{{ old('new_monthly_price') }}" required>
                                 <small class="text-muted">Sẽ tự động lấy theo giá phòng chọn, có thể sửa.</small>
                             </div>
                             <div class="col-md-12 mb-3">
                                 <label class="form-label fw-bold">Các khoản phí phát sinh khác (nếu có)</label>
-                                <input type="number" name="extra_fee" class="form-control" value="{{ old('extra_fee', 0) }}" min="0">
+                                <input type="text" data-number-input data-max="99999999999" inputmode="numeric" name="extra_fee" class="form-control" value="{{ old('extra_fee', 0) }}" data-min="0">
                                 <small class="text-danger fw-bold"><i class="fas fa-exclamation-triangle"></i> KHÔNG nhập tiền bù cọc vào đây!</small><br>
                                 <small class="text-muted">Chỉ nhập vào đây các loại tiền như: phí dọn dẹp vệ sinh phòng cũ, tiền phạt làm hư hỏng đồ, đền bù mất chìa khóa... Nếu không có thì để là 0.</small>
                             </div>
@@ -107,6 +107,7 @@
                 } else {
                     priceInput.value = '';
                 }
+                priceInput.dispatchEvent(new Event('input', { bubbles: true }));
             });
         });
     </script>

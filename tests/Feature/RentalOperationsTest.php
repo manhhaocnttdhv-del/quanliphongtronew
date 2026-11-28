@@ -10,11 +10,11 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PaymentResolution;
 use App\Models\ReminderDelivery;
+use App\Models\Setting;
 use App\Models\Room;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Notifications\RentalReminder;
 use App\Services\ContractSettlementService;
 use App\Services\FinanceReportService;
 use App\Services\InvoicePaymentService;
@@ -210,55 +210,28 @@ class RentalOperationsTest extends TestCase
         $this->assertSame(0, Invoice::count());
     }
 
-    public function test_reminders_are_deduplicated_and_overdue_reminders_repeat_on_schedule(): void
+    public function test_removed_reminders_do_not_send_even_when_legacy_settings_enable_them(): void
     {
         $fixture = $this->fixture();
-        $invoice = $this->invoice($fixture['contract'], ['due_date' => '2026-11-05']);
-        $service = app(RentalReminderService::class);
-        $this->assertSame(1, $service->send());
-        $this->assertSame(0, $service->send());
-        $this->travel(7)->days();
-        $this->assertSame(1, $service->send());
-        $invoice->update(['paid_amount' => $invoice->total, 'debt' => 0, 'status' => 'paid']);
-        $this->travel(7)->days();
-        $this->assertSame(0, $service->send());
-        $this->assertSame(2, ReminderDelivery::count());
-        Notification::assertSentToTimes($fixture['user'], RentalReminder::class, 2);
-    }
-
-    public function test_reminders_skip_paid_voided_and_outside_window_invoices(): void
-    {
-        $a = $this->fixture();
-        $b = $this->fixture();
-        $c = $this->fixture();
-        $this->invoice($a['contract'], ['paid_amount' => 3000000, 'debt' => 0, 'status' => 'paid']);
-        $this->invoice($b['contract'], ['voided_at' => now()]);
-        $this->invoice($c['contract'], ['due_date' => '2026-12-01']);
+        $this->invoice($fixture['contract'], ['due_date' => '2026-11-01']);
+        $fixture['contract']->update(['end_date' => '2026-11-15']);
+        Setting::set('reminders_enabled', '1');
         $this->assertSame(0, app(RentalReminderService::class)->send());
+        $this->artisan('rentals:send-reminders')->expectsOutput('Chức năng nhắc hạn đã được gỡ bỏ. Không gửi thông báo.')->assertSuccessful();
+        $this->assertSame(0, ReminderDelivery::count());
         Notification::assertNothingSent();
     }
 
-    public function test_contract_reminders_reach_tenant_and_admin_once(): void
+    public function test_removed_reminder_pages_and_actions_are_not_available(): void
     {
-        $fixture = $this->fixture();
-        $fixture['contract']->update(['end_date' => '2026-11-15']);
-        $service = app(RentalReminderService::class);
-        $this->assertSame(2, $service->send());
-        $this->assertSame(0, $service->send());
-        Notification::assertSentTo([$fixture['user'], $this->admin], RentalReminder::class);
-        $fixture['contract']->update(['end_date' => '2027-11-15']);
-        $this->assertSame(0, $service->send());
-    }
-
-    public function test_reminders_can_be_disabled_and_settings_validate_limits(): void
-    {
-        $fixture = $this->fixture();
-        $this->invoice($fixture['contract']);
-        $this->put(route('admin.reminders.update'), ['reminder_before_days' => 3, 'reminder_repeat_days' => 7, 'reminder_contract_days' => 30])->assertSessionHasNoErrors();
-        $this->artisan('rentals:send-reminders')->assertSuccessful();
-        $this->assertSame(0, ReminderDelivery::count());
-        $this->put(route('admin.reminders.update'), ['reminder_before_days' => -1, 'reminder_repeat_days' => 0, 'reminder_contract_days' => 1000])
-            ->assertSessionHasErrors(['reminder_before_days', 'reminder_repeat_days', 'reminder_contract_days']);
+        $this->get('/admin/reminders')->assertNotFound();
+        $this->put('/admin/reminders', ['reminders_enabled' => '1'])->assertNotFound();
+        $this->post('/admin/reminders/send')->assertNotFound();
+        $this->get(route('admin.dashboard'))->assertOk()->assertDontSee('Nhắc hạn');
+        $events = app(\Illuminate\Console\Scheduling\Schedule::class)->events();
+        foreach ($events as $event) {
+            $this->assertStringNotContainsString('rentals:send-reminders', $event->command ?? '');
+        }
     }
 
     private function overpayment(array $fixture): Payment
@@ -529,7 +502,7 @@ class RentalOperationsTest extends TestCase
     {
         $fixture = $this->fixture();
         $payment = $this->overpayment($fixture);
-        foreach (['admin.billing.index', 'admin.reminders.index', 'admin.payment-reviews.index', 'admin.expenses.index', 'admin.expenses.create', 'admin.reports.finance'] as $route) {
+        foreach (['admin.billing.index', 'admin.payment-reviews.index', 'admin.expenses.index', 'admin.expenses.create', 'admin.reports.finance'] as $route) {
             $this->get(route($route))->assertOk();
         }
         $this->get(route('admin.payment-reviews.show', $payment))->assertOk();
@@ -545,7 +518,7 @@ class RentalOperationsTest extends TestCase
         $fixture = $this->fixture();
         $payment = $this->overpayment($fixture);
         $this->actingAs($fixture['user']);
-        foreach (['admin.billing.index', 'admin.reminders.index', 'admin.payment-reviews.index', 'admin.expenses.index', 'admin.reports.finance'] as $route) {
+        foreach (['admin.billing.index', 'admin.payment-reviews.index', 'admin.expenses.index', 'admin.reports.finance'] as $route) {
             $this->get(route($route))->assertForbidden();
         }
         $this->get(route('admin.payment-reviews.evidence', $payment))->assertForbidden();

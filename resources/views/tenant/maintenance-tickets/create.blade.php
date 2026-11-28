@@ -45,7 +45,7 @@
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label>Mức độ cần xử lý <span class="text-danger">*</span></label>
-                                    <div class="row g-2 mt-1">
+                                    <div class="row g-2 mt-1 maintenance-priority">
                                         @foreach(['low' => ['label' => '<i class="fas fa-arrow-down me-1"></i> Không gấp', 'desc' => 'Có thể xử lý sau vài ngày', 'color' => 'info'],
                                                   'medium' => ['label' => '<i class="fas fa-minus me-1"></i> Bình thường', 'desc' => 'Cần xử lý trong 1-2 ngày', 'color' => 'warning'],
                                                   'high' => ['label' => '<i class="fas fa-arrow-up me-1"></i> Khẩn cấp', 'desc' => 'Cần xử lý ngay hôm nay', 'color' => 'danger']] as $val => $info)
@@ -54,7 +54,7 @@
                                                    value="{{ $val }}" {{ old('priority','medium')==$val ? 'checked':'' }}>
                                             <label class="btn btn-outline-{{ $info['color'] }} w-100 h-100 d-flex flex-column align-items-center justify-content-center py-3"
                                                    for="priority_{{ $val }}">
-                                                <span class="fw-semibold">{{ $info['label'] }}</span>
+                                                <span class="fw-semibold">{!! $info['label'] !!}</span>
                                                 <small class="mt-1 opacity-75">{{ $info['desc'] }}</small>
                                             </label>
                                         </div>

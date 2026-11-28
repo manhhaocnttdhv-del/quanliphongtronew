@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="{{ Auth::user()->hasRole('admin') ? 'admin-document' : '' }}">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -64,14 +64,14 @@
             transition: transform .25s;
             box-shadow: 0 1px 3px rgba(0,0,0,.25);
         }
-        .toggle-wrap input[type="checkbox"]:checked ~ .toggle-track { background: #b43b32; }
+        .toggle-wrap input[type="checkbox"]:checked ~ .toggle-track { background: var(--bp-brand); }
         .toggle-wrap input[type="checkbox"]:focus-visible ~ .toggle-track { outline: 3px solid #3176a9; outline-offset: 3px; }
         .toggle-wrap input[type="checkbox"]:checked ~ .toggle-track::after { transform: translateX(20px); }
         .toggle-text { font-size: .9rem; line-height: 1; }
 
     </style>
 </head>
-<body>
+<body class="{{ Auth::user()->hasRole('admin') ? 'admin-workspace' : 'tenant-workspace' }}">
     <a class="visually-hidden-focusable skip-content" href="#app-main">Đến nội dung chính</a>
     <div class="wrapper">
 
@@ -87,7 +87,7 @@
                         <button class="btn btn-toggle toggle-sidebar" aria-label="Thu gọn thanh bên" title="Thu gọn thanh bên"><i class="gg-menu-right" aria-hidden="true"></i></button>
                         <button class="btn btn-toggle sidenav-toggler" aria-label="Mở thanh bên" title="Mở thanh bên"><i class="gg-menu-left" aria-hidden="true"></i></button>
                     </div>
-                    <button class="topbar-toggler more" aria-label="Mở menu tài khoản"><i class="gg-more-vertical-alt" aria-hidden="true"></i></button>
+                    <button type="button" class="topbar-toggler more" aria-label="Mở menu tài khoản" aria-controls="app-topbar" aria-expanded="false"><i class="gg-more-vertical-alt" aria-hidden="true"></i></button>
                 </div>
             </div>
 
@@ -169,7 +169,6 @@
                             <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
                             <h4 class="text-section">Vận hành</h4>
                         </li>
-                        <li class="nav-item {{ request()->routeIs('admin.reminders.*') ? 'active' : '' }}"><a href="{{ route('admin.reminders.index') }}"><i class="fas fa-clock" aria-hidden="true"></i><p>Nhắc hạn</p></a></li>
                         <li class="nav-item {{ request()->routeIs('admin.maintenance-tickets.*') ? 'active' : '' }}">
                             <a href="{{ route('admin.maintenance-tickets.index') }}">
                                 <i class="fas fa-tools"></i>
@@ -206,6 +205,11 @@
                                 <i class="fas fa-home"></i><p>Phòng của tôi</p>
                             </a>
                         </li>
+                        <li class="nav-item {{ request()->routeIs('booking.*') ? 'active' : '' }}">
+                            <a href="{{ route('booking.index') }}">
+                                <i class="fas fa-clipboard-list" aria-hidden="true"></i><p>Yêu cầu của tôi</p>
+                            </a>
+                        </li>
                         <li class="nav-item {{ request()->routeIs('tenant.invoices.*') ? 'active' : '' }}">
                             <a href="{{ route('tenant.invoices.index') }}">
                                 <i class="fas fa-file-invoice-dollar"></i><p>Hóa đơn</p>
@@ -219,6 +223,11 @@
                         <li class="nav-item {{ request()->routeIs('tenant.maintenance-tickets.*') ? 'active' : '' }}">
                             <a href="{{ route('tenant.maintenance-tickets.index') }}">
                                 <i class="fas fa-tools"></i><p>Báo cáo sự cố</p>
+                            </a>
+                        </li>
+                        <li class="nav-item {{ request()->routeIs('tenant.announcements.*') ? 'active' : '' }}">
+                            <a href="{{ route('tenant.announcements.index') }}">
+                                <i class="fas fa-bullhorn" aria-hidden="true"></i><p>Thông báo</p>
                             </a>
                         </li>
                     </ul>
@@ -242,11 +251,11 @@
                             <button class="btn btn-toggle toggle-sidebar" aria-label="Thu gọn thanh bên"><i class="gg-menu-right" aria-hidden="true"></i></button>
                             <button class="btn btn-toggle sidenav-toggler" aria-label="Mở thanh bên"><i class="gg-menu-left" aria-hidden="true"></i></button>
                         </div>
-                        <button class="topbar-toggler more" aria-label="Mở menu tài khoản"><i class="gg-more-vertical-alt" aria-hidden="true"></i></button>
+                        <button type="button" class="topbar-toggler more" aria-label="Mở menu tài khoản" aria-controls="app-topbar" aria-expanded="false"><i class="gg-more-vertical-alt" aria-hidden="true"></i></button>
                     </div>
                 </div>
 
-                <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+                <nav id="app-topbar" class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
                     <div class="container-fluid">
                         {{-- Page title on left --}}
                         <div class="workspace-label"><span class="workspace-dot" aria-hidden="true"></span>{{ Auth::user()->hasRole('admin') ? 'Quản lý nhà trọ' : 'Dành cho khách thuê' }}</div>
@@ -311,7 +320,7 @@
                                 <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false" aria-label="Tài khoản {{ Auth::user()->name }}">
                                     <div class="avatar-sm">
                                         <span class="avatar-img rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
-                                              style="width:35px;height:35px;background:#f7eae8;color:#94342c!important;font-size:.85rem">
+                                              style="width:35px;height:35px;background:var(--bp-brand-soft);color:var(--bp-brand)!important;font-size:.85rem">
                                             {{ mb_substr(Auth::user()->name, 0, 1) }}
                                         </span>
                                     </div>

@@ -156,7 +156,7 @@
                             @csrf
                             <div class="mb-2">
                                 <label class="form-label small mb-0">Tiền cọc (VNĐ)</label>
-                                <input type="number" name="deposit_amount" class="form-control form-control-sm" value="{{ optional($booking->room)->price }}" min="0" required>
+                                <input type="text" data-number-input inputmode="numeric" name="deposit_amount" class="form-control form-control-sm" value="{{ optional($booking->room)->price }}" data-min="0" required>
                             </div>
                             <div class="mb-2">
                                 <label class="form-label small mb-0">Ngày bắt đầu</label>

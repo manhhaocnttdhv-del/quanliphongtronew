@@ -1,7 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h4 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.5px;">Trang Chủ Khách Thuê</h4>
-    </x-slot>
+    <x-slot name="header">Trang Chủ Khách Thuê</x-slot>
 
     <style>
         /* Modern Premium CSS Enhancements */
@@ -130,7 +128,24 @@
         </div>
     </div>
 
-    @if(!$contract)
+    @if($pendingBooking)
+    <x-rental-progress :booking="$pendingBooking" />
+    <section class="alert alert-info d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4" aria-labelledby="pending-booking-heading">
+        <div>
+            <h2 id="pending-booking-heading" class="h5 mb-2">Yêu cầu thuê đã được duyệt</h2>
+            <p class="mb-0 text-break">Phòng {{ $pendingBooking->room->name }} · {{ $pendingBooking->room->house->name }}. Vui lòng hoàn tất hồ sơ, ký hợp đồng và đặt cọc để nhận phòng.</p>
+        </div>
+        <a href="{{ route('booking.show', $pendingBooking) }}" class="btn btn-primary flex-shrink-0">
+            <i class="fas fa-arrow-right me-1" aria-hidden="true"></i> Tiếp tục thủ tục thuê
+        </a>
+    </section>
+    @endif
+
+    @unless($contract)
+        @include('tenant.announcements.list')
+    @endunless
+
+    @if(!$contract && !$pendingBooking)
         <div class="premium-card text-center py-5">
             <div class="card-body">
                 <div class="mb-4">
@@ -145,7 +160,7 @@
                 </a>
             </div>
         </div>
-    @else
+    @elseif($contract)
 
     {{-- Debt alert --}}
     @if($unpaidAmount > 0)
@@ -217,44 +232,7 @@
         <div class="col-lg-8">
             <div class="d-flex flex-column gap-4 h-100">
                 
-                {{-- Announcements --}}
-                <div class="premium-card flex-grow-1">
-                    <div class="card-header bg-white border-bottom-0 pt-4 pb-2">
-                        <h5 class="card-title fw-bold text-dark"><i class="fas fa-bullhorn text-warning me-2"></i> Bảng Tin & Thông Báo</h5>
-                    </div>
-                    <div class="card-body p-0">
-                        @forelse($announcements as $announcement)
-                        <div class="announcement-item p-4 border-bottom {{ $announcement->is_pinned ? 'pinned' : '' }}">
-                            <div class="d-flex gap-3">
-                                <div class="flex-shrink-0">
-                                    @if($announcement->type=='notice')
-                                        <div class="icon-circle bg-info bg-opacity-10 text-info"><i class="fas fa-info"></i></div>
-                                    @elseif($announcement->type=='warning')
-                                        <div class="icon-circle bg-danger bg-opacity-10 text-danger"><i class="fas fa-exclamation"></i></div>
-                                    @else
-                                        <div class="icon-circle bg-primary bg-opacity-10 text-primary"><i class="fas fa-calendar"></i></div>
-                                    @endif
-                                </div>
-                                <div>
-                                    <h6 class="fw-bold text-dark mb-1 d-flex align-items-center">
-                                        {{ $announcement->title }}
-                                        @if($announcement->is_pinned)
-                                            <span class="badge bg-warning text-dark ms-2" style="font-size: 0.65rem;">Ghim</span>
-                                        @endif
-                                    </h6>
-                                    <p class="small text-muted mb-2"><i class="far fa-clock me-1"></i> {{ \Carbon\Carbon::parse($announcement->published_at)->diffForHumans() }}</p>
-                                    <p class="mb-0 text-dark opacity-75" style="white-space:pre-line; font-size: 0.9rem;">{{ $announcement->content }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        @empty
-                        <div class="py-5 text-center">
-                            <img src="https://cdn-icons-png.flaticon.com/512/4076/4076432.png" alt="No Announcements" style="width: 80px; opacity: 0.2; margin-bottom: 15px;">
-                            <p class="text-muted mb-0">Không có thông báo mới nào từ ban quản lý.</p>
-                        </div>
-                        @endforelse
-                    </div>
-                </div>
+                @include('tenant.announcements.list')
 
                 {{-- Recent Invoices --}}
                 <div class="premium-card">

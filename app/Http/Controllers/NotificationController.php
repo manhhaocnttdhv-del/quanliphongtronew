@@ -14,9 +14,9 @@ class NotificationController extends Controller
         $notification = auth()->user()->notifications()->findOrFail($id);
         $notification->markAsRead();
 
-        // Nếu thông báo có lưu url thì chuyển hướng tới đó
-        if (isset($notification->data['url'])) {
-            return redirect($notification->data['url']);
+        $url = $notification->data['url'] ?? $notification->data['action_url'] ?? null;
+        if ($url) {
+            return redirect($url);
         }
 
         return back();

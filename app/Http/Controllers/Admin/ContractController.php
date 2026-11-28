@@ -12,12 +12,16 @@ use Illuminate\Support\Facades\DB;
 use App\Models\BookingRequest;
 use App\Services\Booking\RoomStatusSyncService;
 use Illuminate\Validation\ValidationException;
+use App\Services\InvoicePaymentService;
 
 class ContractController extends Controller
 {
     public function index()
     {
         $contracts = Contract::with(['room.house', 'tenant.user'])->latest()->paginate(15);
+        foreach ($contracts as $contract) {
+            $this->completeDeposit($contract);
+        }
         return view('admin.contracts.index', compact('contracts'));
     }
 
@@ -59,8 +63,19 @@ class ContractController extends Controller
 
     public function show(Contract $contract)
     {
-        $contract->load(['room.house', 'tenant.user', 'invoices']);
+        $this->completeDeposit($contract);
+        $contract->load(['room.house', 'tenant.user', 'invoices', 'bookingRequest.tenant']);
         return view('admin.contracts.show', compact('contract'));
+    }
+
+    private function completeDeposit(Contract $contract): void
+    {
+        if ($contract->status === 'draft') {
+            foreach ($contract->invoices()->deposit()->where('paid_amount', '>', 0)->get() as $invoice) {
+                app(InvoicePaymentService::class)->completeConfirmedDeposit($invoice);
+            }
+            $contract->refresh();
+        }
     }
 
     public function edit(Contract $contract)

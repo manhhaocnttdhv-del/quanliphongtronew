@@ -2,18 +2,17 @@
 
 namespace App\Console\Commands;
 
-use App\Services\RentalReminderService;
 use Illuminate\Console\Command;
 
 class SendRentalReminders extends Command
 {
     protected $signature = 'rentals:send-reminders';
 
-    protected $description = 'Gửi nhắc hạn hóa đơn và hợp đồng, chống gửi trùng.';
+    protected $description = 'Lệnh tương thích: chức năng nhắc hạn đã được gỡ bỏ.';
 
-    public function handle(RentalReminderService $reminders): int
+    public function handle(): int
     {
-        $this->info('Đã gửi '.$reminders->send().' thông báo nhắc hạn.');
+        $this->info('Chức năng nhắc hạn đã được gỡ bỏ. Không gửi thông báo.');
 
         return self::SUCCESS;
     }

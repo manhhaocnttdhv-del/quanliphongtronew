@@ -14,7 +14,7 @@
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table align-items-center mb-0">
+                <table class="table align-items-center mb-0 ops-responsive-table">
                     <thead class="thead-light">
                         <tr>
                             <th style="min-width: 100px;">Mã HĐ</th>
@@ -28,30 +28,34 @@
                     <tbody>
                         @forelse($contracts as $contract)
                         <tr>
-                            <td class="fw-bold text-primary">HD-{{ sprintf('%04d', $contract->id) }}</td>
-                            <td>
+                            <td class="fw-bold text-primary ops-record-primary">HD-{{ sprintf('%04d', $contract->id) }}</td>
+                            <td data-label="Phòng / Chi nhánh">
                                 <div class="fw-semibold">Phòng {{ $contract->room->name ?? 'N/A' }}</div>
                                 <small class="text-muted">{{ $contract->room->house->name ?? 'N/A' }}</small>
                             </td>
-                            <td class="fw-semibold">{{ $contract->tenant->user->name ?? 'N/A' }}</td>
-                            <td>
+                            <td class="fw-semibold" data-label="Khách thuê">{{ $contract->tenant->user->name ?? 'N/A' }}</td>
+                            <td data-label="Thời gian">
                                 <small>Từ: <strong>{{ $contract->start_date->format('d/m/Y') }}</strong></small><br>
                                 <small>Đến: <strong>{{ $contract->end_date->format('d/m/Y') }}</strong></small>
                             </td>
-                            <td class="text-center">
+                            <td class="text-center" data-label="Trạng thái">
                                 @if($contract->status == 'active')
                                     <span class="badge badge-success">Hiệu lực</span>
                                 @elseif($contract->status == 'expired')
                                     <span class="badge badge-warning">Hết hạn</span>
+                                @elseif($contract->status == 'draft')
+                                    <span class="badge badge-warning">Chờ hoàn tất thủ tục</span>
+                                @elseif($contract->status == 'cancelled')
+                                    <span class="badge badge-secondary">Đã hủy</span>
                                 @else
                                     <span class="badge badge-danger">Đã thanh lý</span>
                                 @endif
                             </td>
-                            <td class="text-end">
-                                <div class="d-flex justify-content-end gap-1">
-                                    <a href="{{ route('admin.contracts.show', $contract) }}" class="btn btn-sm btn-secondary btn-round" title="Xem"><i class="fas fa-eye"></i></a>
-                                    <a href="{{ route('admin.contracts.pdf', $contract) }}" target="_blank" class="btn btn-sm btn-danger btn-round" title="PDF"><i class="fas fa-file-pdf"></i></a>
-                                    <a href="{{ route('admin.contracts.edit', $contract) }}" class="btn btn-sm btn-info btn-round" title="Sửa"><i class="fas fa-pen"></i></a>
+                            <td class="text-end ops-record-controls">
+                                <div class="ops-record-actions">
+                                    <a href="{{ route('admin.contracts.show', $contract) }}" class="btn btn-sm btn-secondary btn-round" aria-label="Xem hợp đồng {{ $contract->id }}" title="Xem hợp đồng"><i class="fas fa-eye" aria-hidden="true"></i></a>
+                                    <a href="{{ route('admin.contracts.pdf', $contract) }}" target="_blank" rel="noopener" class="btn btn-sm btn-danger btn-round" aria-label="PDF hợp đồng {{ $contract->id }}" title="Mở PDF"><i class="fas fa-file-pdf" aria-hidden="true"></i></a>
+                                    <a href="{{ route('admin.contracts.edit', $contract) }}" class="btn btn-sm btn-info btn-round" aria-label="Sửa hợp đồng {{ $contract->id }}" title="Sửa hợp đồng"><i class="fas fa-pen" aria-hidden="true"></i></a>
                                 </div>
                             </td>
                         </tr>

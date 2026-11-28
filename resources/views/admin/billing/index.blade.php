@@ -53,7 +53,7 @@
                     <legend>{{ $label }} <small>{{ number_format($row['rates'][$type.'_price'], 0, ',', '.') }} đ/{{ $type === 'electricity' ? 'kWh' : 'm³' }}</small></legend>
                     <div class="ops-meter-fields">
                         @foreach(['old' => 'Chỉ số cũ', 'new' => 'Chỉ số mới'] as $suffix => $fieldLabel)
-                        <div><label for="{{ $type }}-{{ $suffix }}-{{ $contract->id }}">{{ $fieldLabel }}</label><input id="{{ $type }}-{{ $suffix }}-{{ $contract->id }}" type="number" inputmode="decimal" step="0.01" min="{{ $suffix === 'new' ? $readings[$type.'_old'] : 0 }}" max="9999999" name="rows[{{ $i }}][{{ $type }}_{{ $suffix }}]" value="{{ $readings[$type.'_'.$suffix] }}" class="form-control" data-meter-{{ $suffix }} aria-describedby="{{ $type }}-error-{{ $contract->id }}" required></div>
+                        <div><label for="{{ $type }}-{{ $suffix }}-{{ $contract->id }}">{{ $fieldLabel }}</label><input id="{{ $type }}-{{ $suffix }}-{{ $contract->id }}" type="text" data-number-input inputmode="decimal" data-step="0.01" data-min="{{ $suffix === 'new' ? $readings[$type.'_old'] : 0 }}" data-max="9999999" name="rows[{{ $i }}][{{ $type }}_{{ $suffix }}]" value="{{ $readings[$type.'_'.$suffix] }}" class="form-control" data-meter-{{ $suffix }} aria-describedby="{{ $type }}-error-{{ $contract->id }}" required></div>
                         @endforeach
                     </div>
                     <small id="{{ $type }}-error-{{ $contract->id }}" class="ops-field-error" data-meter-error hidden></small>

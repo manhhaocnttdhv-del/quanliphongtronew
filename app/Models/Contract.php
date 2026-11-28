@@ -40,6 +40,23 @@ class Contract extends Model
         };
     }
 
+    public function bookingRequest()
+    {
+        return $this->hasOne(BookingRequest::class);
+    }
+
+    public function scopeOngoing($query)
+    {
+        return $query->where(function ($query) {
+            $query->where('contracts.status', 'active')
+                ->orWhere(function ($query) {
+                    $query->where('contracts.status', 'draft')->whereHas('bookingRequest', function ($query) {
+                        $query->where('status', 'approved')->where('approved_at', '>=', now()->subHours(48));
+                    });
+                });
+        });
+    }
+
     /**
      * Mối quan hệ: Hợp đồng này ký cho phòng nào.
      */

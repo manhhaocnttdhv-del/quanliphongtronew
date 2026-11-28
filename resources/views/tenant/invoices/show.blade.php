@@ -36,24 +36,14 @@
                     </div>
                     <hr>
 
-                    <table class="table table-borderless">
+                    <table class="table table-borderless ops-breakdown">
                         <tbody>
                             <tr>
-                                <td>Tiền phòng tháng {{ $invoice->month }}/{{ $invoice->year }}</td>
-                                <td class="text-end fw-semibold">{{ number_format($invoice->room_fee,0,',','.')}}đ</td>
+                                <td>{{ $invoice->type === 'deposit' ? 'Tiền đặt cọc' : ($invoice->type === 'adjustment' ? 'Điều chỉnh' : 'Tiền phòng tháng '.$invoice->month.'/'.$invoice->year) }}</td>
+                                <td class="text-end fw-semibold">{{ number_format($invoice->type === 'deposit' ? $invoice->total : $invoice->room_fee,0,',','.')}}đ</td>
                             </tr>
-                            @if(($invoice->electricity_fee??0) > 0)
-                            <tr>
-                                <td><i class="fas fa-bolt text-warning me-1"></i> Tiền Điện</td>
-                                <td class="text-end text-danger fw-semibold">{{ number_format($invoice->electricity_fee,0,',','.')}}đ</td>
-                            </tr>
-                            @endif
-                            @if(($invoice->water_fee??0) > 0)
-                            <tr>
-                                <td><i class="fas fa-tint text-info me-1"></i> Tiền Nước</td>
-                                <td class="text-end text-primary fw-semibold">{{ number_format($invoice->water_fee,0,',','.')}}đ</td>
-                            </tr>
-                            @endif
+                            <x-invoice-utility-row :invoice="$invoice" kind="electricity" label="Tiền Điện" unit="kWh" icon="fa-bolt" />
+                            <x-invoice-utility-row :invoice="$invoice" kind="water" label="Tiền Nước" unit="m³" icon="fa-tint" />
                             @if(($invoice->service_fee??0) > 0)
                             <tr>
                                 <td>Phí Dịch Vụ (Rác, Wifi, Xe...)</td>

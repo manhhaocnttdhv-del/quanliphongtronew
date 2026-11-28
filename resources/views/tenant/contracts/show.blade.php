@@ -1,6 +1,10 @@
 <x-app-layout>
     <x-slot name="header">Thông Tin Hợp Đồng</x-slot>
 
+    @if($contract->bookingRequest)
+    <x-rental-progress :booking="$contract->bookingRequest" />
+    @endif
+
     <div class="row">
         <!-- Header thông tin -->
         <div class="col-12 mb-4">
@@ -16,8 +20,12 @@
                                 <span class="badge bg-success border border-white border-opacity-25 py-2 px-3 fs-6 rounded-pill">
                                     <i class="fas fa-check-circle me-1"></i> Đang Hiệu Lực
                                 </span>
+                            @elseif($contract->status == 'draft')
+                                <span class="badge bg-warning text-dark border border-white border-opacity-25 py-2 px-3 fs-6 rounded-pill">Chờ hoàn tất thủ tục</span>
                             @elseif($contract->status == 'expired')
                                 <span class="badge bg-secondary border border-white border-opacity-25 py-2 px-3 fs-6 rounded-pill">Hết Hạn</span>
+                            @elseif($contract->status == 'cancelled')
+                                <span class="badge bg-secondary border border-white border-opacity-25 py-2 px-3 fs-6 rounded-pill">Đã hủy</span>
                             @else
                                 <span class="badge bg-danger border border-white border-opacity-25 py-2 px-3 fs-6 rounded-pill">Đã Thanh Lý</span>
                             @endif

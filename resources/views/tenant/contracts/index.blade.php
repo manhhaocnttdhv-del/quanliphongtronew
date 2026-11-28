@@ -27,8 +27,12 @@
                                 Phòng {{ $contract->room->name }} — {{ $contract->room->house->name }}
                                 @if($contract->status=='active')
                                     <span class="badge badge-success ms-1">Đang hiệu lực</span>
+                                @elseif($contract->status=='draft')
+                                    <span class="badge badge-warning ms-1">Chờ hoàn tất thủ tục</span>
                                 @elseif($contract->status=='expired')
                                     <span class="badge badge-secondary ms-1">Hết hạn</span>
+                                @elseif($contract->status=='cancelled')
+                                    <span class="badge badge-secondary ms-1">Đã hủy</span>
                                 @else
                                     <span class="badge badge-danger ms-1">Đã thanh lý</span>
                                 @endif

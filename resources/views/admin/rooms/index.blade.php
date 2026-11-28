@@ -7,7 +7,7 @@
                 <div class="card-title">{{ $rooms->total() }} phòng</div>
                 <div class="card-tools d-flex gap-2 align-items-center flex-wrap">
                     {{-- Filters --}}
-                    <form action="{{ route('admin.rooms.index') }}" method="GET" class="admin-filter-form">
+                    <form action="{{ route('admin.rooms.index') }}" method="GET" class="admin-filter-form ops-list-filter">
                         <select name="house_id" aria-label="Lọc theo chi nhánh" class="form-select form-select-sm" onchange="this.form.requestSubmit()">
                             <option value="">Tất cả chi nhánh</option>
                             @foreach($houses as $house)
@@ -43,7 +43,7 @@
 
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 ops-responsive-table">
                     <thead class="table-light">
                         <tr>
                             <th style="min-width: 210px;">Phòng</th>
@@ -57,16 +57,16 @@
                     <tbody>
                         @forelse($rooms as $room)
                         <tr>
-                            <td><div class="room-cell"><span class="room-cell-photo"><x-room-image :room="$room" /></span><div><strong>{{ $room->name }}</strong><small>Tối đa {{ $room->max_occupants }} người</small></div></div></td>
-                            <td>
+                            <td class="ops-record-primary"><div class="room-cell"><span class="room-cell-photo"><x-room-image :room="$room" /></span><div><strong>{{ $room->name }}</strong><small>Tối đa {{ $room->max_occupants }} người</small></div></div></td>
+                            <td data-label="Chi nhánh / Tầng">
                                 <div class="fw-semibold">{{ $room->house->name ?? 'N/A' }}</div>
                                 <small class="text-muted">Tầng {{ $room->floor }}</small>
                             </td>
-                            <td class="text-nowrap">{{ number_format($room->price,0,',','.')}} đ<br><small class="text-muted">mỗi tháng</small></td>
-                            <td class="text-muted">
+                            <td class="text-nowrap" data-label="Giá thuê">{{ number_format($room->price,0,',','.')}} đ<br><small class="text-muted">mỗi tháng</small></td>
+                            <td class="text-muted" data-label="Diện tích">
                                 {{ $room->area !== null ? number_format((float) $room->area, 2, ',', '.') . ' m²' : '—' }}
                             </td>
-                            <td class="text-center">
+                            <td class="text-center" data-label="Trạng thái">
                                 @if($room->status=='available')
                                     <span class="badge badge-success">Trống</span>
                                 @elseif($room->status=='rented')
@@ -77,7 +77,7 @@
                                     <span class="badge badge-danger">Bảo trì</span>
                                 @endif
                             </td>
-                            <td class="text-end">
+                            <td class="text-end ops-record-controls"><div class="ops-record-actions">
                                 <a href="{{ route('admin.rooms.edit', $room) }}" class="btn btn-info btn-action me-1" aria-label="Sửa phòng {{ $room->name }}" title="Sửa phòng {{ $room->name }}">
                                     <i class="fas fa-pen" aria-hidden="true"></i>
                                 </a>
@@ -88,7 +88,7 @@
                                         <i class="fas fa-trash" aria-hidden="true"></i>
                                     </button>
                                 </form>
-                            </td>
+                            </div></td>
                         </tr>
                         @empty
                         <tr>

@@ -112,4 +112,5 @@
             </div>
         </div>
     </div>
+    <x-maintenance-history :ticket="$maintenanceTicket" />
 </x-app-layout>

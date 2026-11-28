@@ -152,10 +152,11 @@ Các link PayOS cũ chỉ lưu mã trong `notes` cần được tạo lại sau 
 
 ## Quản lý vận hành và tài chính
 
-Chạy `php artisan migrate --force` khi nâng cấp để tạo các bảng đối soát, quyết toán, chi phí và lịch sử nhắc hạn.
+Chạy `php artisan migrate --force` khi nâng cấp để tạo các bảng đối soát, quyết toán, chi phí và lịch sử xử lý sự cố.
 
 - **Lập hóa đơn tháng** (`/admin/billing/bulk`): lọc chi nhánh và tháng, nhập chỉ số điện nước, chọn phòng rồi xem trước. Máy chủ tính tiền theo giá hợp đồng và dịch vụ đang bật, kiểm tra chỉ số kỳ trước, chống lập trùng. Bản xem trước có hiệu lực 20 phút; nếu biểu phí hoặc dữ liệu thay đổi phải xem trước lại. Tiền phòng trong luồng hàng tháng dùng giá trọn tháng.
-- **Nhắc hạn** (`/admin/reminders`): cấu hình nhắc trước hạn, khoảng lặp nhắc nợ và hợp đồng sắp hết hạn. Thông báo được gửi trong hệ thống cho người thuê; nhắc hợp đồng cũng gửi admin. Có lịch sử và chống gửi trùng. Có thể chạy thủ công `php artisan rentals:send-reminders`.
+- **Báo cáo sự cố**: người thuê có hợp đồng hiệu lực gửi lỗi hư hỏng trong phòng, mức độ ưu tiên và ảnh. Admin nhận thông báo, cập nhật tiến độ sửa chữa và phản hồi; người thuê nhận thông báo và xem lịch sử xử lý.
+- **Thông báo quản lý**: bản tin đã đăng được hiển thị trong cổng người thuê và gửi vào chuông thông báo theo toàn hệ thống hoặc chi nhánh. Bản nháp chỉ admin xem; lưu lại không gửi trùng. Có thể thu hồi bản tin về nháp.
 - **Đối soát & hoàn tiền** (`/admin/payment-reviews`): xem khoản thu cần kiểm tra, giữ lại có lý do hoặc ghi nhận số đã hoàn. Hoàn tiền yêu cầu mã tham chiếu và chứng từ riêng tư, không tự chuyển tiền ngân hàng. Số hoàn không vượt tiền thừa hoặc tiền cọc của hợp đồng đã hủy. Không xóa phiếu thu gốc.
 - **Quyết toán trả phòng**: mở từ chi tiết hợp đồng đang hoạt động. Chốt chỉ số, hư hỏng, phụ phí, cọc thực tế đang giữ và biên bản. Tiền phòng chưa lập của tháng cuối tính theo số ngày ở / số ngày trong tháng; nếu đã có hóa đơn tháng thì không lập lại tiền phòng và phí cố định. Cọc bù các khoản nợ trước, phần còn lại tạo nghĩa vụ hoàn; chỉ ghi đã hoàn khi có chứng từ. Chốt quyết toán trả phòng về trống, khóa số phí đã chốt và không cho kích hoạt lại hợp đồng. Người thuê vẫn xem và trả công nợ còn lại, đồng thời xem biên bản trong hợp đồng.
 - **Chi phí** (`/admin/expenses`): ghi khoản chi theo chi nhánh hoặc chi phí chung, ngày, danh mục, mã phiếu và chứng từ. Điều chỉnh bằng hủy có lý do, giữ nguyên lịch sử.
@@ -165,6 +166,14 @@ Với hợp đồng cũ không có hóa đơn cọc, quản lý phải xác nh�
 
 Chuyển phòng tạo hóa đơn cọc riêng và hóa đơn phụ phí riêng; cọc thực nhận chuyển nội bộ không tính thêm tiền vào hay doanh thu. Số cọc chưa thu ở hợp đồng cũ không được coi là đã chuyển. Hợp đồng nguồn bị khóa kích hoạt lại và hoàn cọc thủ công để tránh dùng cùng tiền cọc hai lần. Nếu muốn giảm cọc xuống dưới số đang giữ, cần quyết toán và hoàn có chứng từ rồi lập hợp đồng mới. Với hợp đồng cũ không có hóa đơn cọc, cần xác minh cọc danh nghĩa trước khi dùng luồng chuyển phòng.
 
-Scheduler cần được hệ điều hành gọi mỗi phút. Trên Windows, cấu hình Task Scheduler chạy `php artisan schedule:run` tại thư mục dự án mỗi phút. Nhắc hạn chạy lúc 08:00 theo `RENTAL_REMINDER_TIMEZONE` (mặc định `Asia/Ho_Chi_Minh`). Nếu scheduler chưa được cấu hình, nút gửi nhắc và lệnh thủ công vẫn hoạt động; website không tự tạo tác vụ của hệ điều hành.
+Scheduler cần được hệ điều hành gọi mỗi phút. Trên Windows, cấu hình Task Scheduler chạy `php artisan schedule:run` tại thư mục dự án mỗi phút để quét yêu cầu quá hạn giữ phòng và cập nhật hóa đơn quá hạn. Chức năng Nhắc hạn đã được gỡ khỏi giao diện, route và scheduler; lệnh cũ `php artisan rentals:send-reminders` chỉ báo đã ngừng, không gửi thông báo. Lịch sử gửi cũ được giữ nguyên.
 
 Chứng từ tài chính nằm trong `storage/app/private/finance`, chỉ admin tải được qua route có xác thực. Bảo đảm vùng lưu trữ riêng có trong sao lưu.
+
+## Dữ liệu mẫu tháng hiện tại
+
+Sau khi sao lưu database preview/demo, chạy `php artisan demo:refresh-data` để bổ sung hóa đơn, chỉ số điện nước, phiếu thu, chi phí và dữ liệu vận hành của tháng hiện tại. Lệnh chỉ chạy trong môi trường `local` hoặc `testing`, với tên database có thành phần `preview`, `demo` hoặc `test`. Hợp đồng được chọn phải còn hoạt động và thuộc tài khoản `@demo.com`.
+
+Lệnh giữ nguyên hóa đơn và phiếu thu đã có, không tạo trùng khi chạy lại trong cùng tháng. Các hóa đơn mẫu còn nợ và quá ngày đóng tiền được cập nhật nhãn quá hạn. Khoản thu được tạo là dữ liệu minh họa, không gọi PayOS hay tạo giao dịch ngân hàng thật. Không dùng lệnh này để nhập tiền thực tế hoặc cập nhật database vận hành.
+
+Trang tổng quan admin cho chọn kỳ tháng/năm; số đã thu và biểu đồ tính theo ngày nhận trên phiếu thu, không gồm tiền cọc. Danh sách hóa đơn có bộ lọc riêng cho tháng và năm.

@@ -47,7 +47,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="price">Giá thuê (VNĐ/tháng) <span class="text-danger">*</span></label>
-                                    <input type="number" id="price" name="price" class="form-control @error('price') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="0" inputmode="numeric" id="price" name="price" class="form-control @error('price') is-invalid @enderror"
                                            value="{{ old('price', (int)$room->price) }}" required>
                                     @error('price')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -55,7 +55,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="floor">Tầng <span class="text-danger">*</span></label>
-                                    <input type="number" id="floor" name="floor" class="form-control @error('floor') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="1" inputmode="numeric" id="floor" name="floor" class="form-control @error('floor') is-invalid @enderror"
                                            value="{{ old('floor', $room->floor) }}" required>
                                     @error('floor')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -63,7 +63,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="area">Diện tích (m²)</label>
-                                    <input type="number" step="0.1" id="area" name="area" class="form-control @error('area') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="0" inputmode="decimal" data-step="0.1" id="area" name="area" class="form-control @error('area') is-invalid @enderror"
                                            value="{{ old('area', $room->area) }}">
                                     @error('area')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -71,7 +71,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="max_occupants">Số người ở tối đa <span class="text-danger">*</span></label>
-                                    <input type="number" id="max_occupants" name="max_occupants" class="form-control @error('max_occupants') is-invalid @enderror"
+                                    <input type="text" data-number-input data-min="1" inputmode="numeric" id="max_occupants" name="max_occupants" class="form-control @error('max_occupants') is-invalid @enderror"
                                            value="{{ old('max_occupants', $room->max_occupants) }}" required>
                                     @error('max_occupants')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>

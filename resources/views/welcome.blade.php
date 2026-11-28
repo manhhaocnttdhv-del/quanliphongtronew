@@ -62,8 +62,8 @@
         <form id="catalogFilter" action="{{ route('home') }}#tim-phong" method="GET" class="catalog-search">
             @if(!empty($filters['house_id']))<input type="hidden" name="house_id" value="{{ $filters['house_id'] }}">@endif
             <div class="search-field search-keyword"><label for="q">Tên phòng hoặc địa chỉ</label><input type="search" id="q" name="q" maxlength="100" value="{{ $filters['q'] ?? '' }}" placeholder="Ví dụ: Lê Mao" autocomplete="off"></div>
-            <div class="search-field"><label for="min_price">Giá từ (đ/tháng)</label><input type="number" id="min_price" name="min_price" min="0" max="100000000" step="1" inputmode="numeric" value="{{ $filters['min_price'] ?? '' }}" placeholder="Không giới hạn"></div>
-            <div class="search-field"><label for="max_price">Giá đến (đ/tháng)</label><input type="number" id="max_price" name="max_price" min="0" max="100000000" step="1" inputmode="numeric" value="{{ $filters['max_price'] ?? '' }}" placeholder="Không giới hạn"></div>
+            <div class="search-field"><label for="min_price">Giá từ (đ/tháng)</label><input type="text" data-number-input id="min_price" name="min_price" data-min="0" data-max="100000000" data-step="1" inputmode="numeric" value="{{ $filters['min_price'] ?? '' }}" placeholder="Không giới hạn"></div>
+            <div class="search-field"><label for="max_price">Giá đến (đ/tháng)</label><input type="text" data-number-input id="max_price" name="max_price" data-min="0" data-max="100000000" data-step="1" inputmode="numeric" value="{{ $filters['max_price'] ?? '' }}" placeholder="Không giới hạn"></div>
             <div class="search-field search-occupants"><label for="occupants">Số người ở</label><select name="occupants" id="occupants"><option value="">Tất cả</option>@foreach(range(1, 4) as $people)<option value="{{ $people }}" @selected(($filters['occupants'] ?? '') == $people)>{{ $people }} người</option>@endforeach</select></div>
             <button class="btn btn-primary" type="submit"><i class="fas fa-search" aria-hidden="true"></i> Tìm phòng</button>
         </form>

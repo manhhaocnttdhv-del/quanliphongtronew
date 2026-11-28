@@ -7,7 +7,7 @@
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 ops-responsive-table">
                     <thead class="table-light">
                         <tr>
                             <th>Kỳ thu</th>
@@ -22,28 +22,28 @@
                     <tbody>
                         @forelse($invoices as $invoice)
                         <tr>
-                            <td>
-                                <span class="fw-bold">Tháng {{ $invoice->month }}/{{ $invoice->year }}</span>
+                            <td class="ops-record-primary">
+                                <span class="fw-bold">{{ $invoice->type === 'deposit' ? 'Tiền đặt cọc' : ($invoice->type === 'adjustment' ? 'Điều chỉnh' : 'Tháng '.$invoice->month.'/'.$invoice->year) }}</span>
                                 <br><small class="text-muted">Hạn: {{ \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') }}</small>
                             </td>
-                            <td class="text-primary fw-semibold">P.{{ $invoice->contract->room->name }}</td>
-                            <td class="text-end fw-bold">{{ number_format($invoice->total,0,',','.')}}đ</td>
-                            <td class="text-end text-muted">{{ number_format($invoice->paid_amount,0,',','.')}}đ</td>
-                            <td class="text-end fw-bold {{ $invoice->debt > 0 ? 'text-danger' : 'text-success' }}">
+                            <td class="text-primary fw-semibold" data-label="Phòng">P.{{ $invoice->contract->room->name }}</td>
+                            <td class="text-end fw-bold" data-label="Tổng cộng">{{ number_format($invoice->total,0,',','.')}}đ</td>
+                            <td class="text-end text-muted" data-label="Đã trả">{{ number_format($invoice->paid_amount,0,',','.')}}đ</td>
+                            <td class="text-end fw-bold {{ $invoice->debt > 0 ? 'text-danger' : 'text-success' }}" data-label="Còn nợ">
                                 {{ number_format($invoice->debt,0,',','.')}}đ
                             </td>
-                            <td class="text-center">
+                            <td class="text-center" data-label="Trạng thái">
                                 @if($invoice->status=='unpaid')     <span class="badge badge-secondary">Chưa đóng</span>
                                 @elseif($invoice->status=='partial') <span class="badge badge-warning">Đóng 1 phần</span>
                                 @elseif($invoice->status=='paid')    <span class="badge badge-success">Hoàn tất</span>
                                 @elseif($invoice->status=='overdue') <span class="badge badge-danger">Quá hạn</span>
                                 @endif
                             </td>
-                            <td class="text-end">
+                            <td class="text-end ops-record-controls"><div class="ops-record-actions">
                                 <a href="{{ route('tenant.invoices.show', $invoice) }}" class="btn btn-sm btn-primary btn-round">
                                     <i class="fas fa-eye me-1"></i> Xem & QR
                                 </a>
-                            </td>
+                            </div></td>
                         </tr>
                         @empty
                         <tr>

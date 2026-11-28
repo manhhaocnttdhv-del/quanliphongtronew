@@ -86,6 +86,140 @@ class RentalWorkflowRegressionTest extends TestCase
         ], $extra));
     }
 
+    public function test_tenant_search_queries_records_beyond_the_current_page(): void
+    {
+        $fixture = $this->fixture('active');
+        $fixture['user']->update(['name' => 'Đặng Minh Truy Vấn', 'email' => 'search-target@example.test']);
+        $fixture['tenant']->update(['phone' => '0904321987', 'cccd' => '999987654321']);
+        foreach (range(1, 16) as $index) {
+            $user = $this->user('tenant');
+            Tenant::create(['user_id' => $user->id, 'cccd' => sprintf('%012d', $user->id)]);
+        }
+
+        $this->actingAs($this->user('admin'))->get(route('admin.tenants.index'))->assertOk()
+            ->assertViewHas('tenants', fn ($tenants) => ! $tenants->contains('id', $fixture['tenant']->id));
+        foreach (['Đặng Minh Truy Vấn', 'search-target@example.test', '0904321987', '999987654321'] as $search) {
+            $this->get(route('admin.tenants.index', ['q' => $search]))->assertOk()
+                ->assertViewHas('tenants', fn ($tenants) => $tenants->total() === 1 && $tenants->first()->is($fixture['tenant']))
+                ->assertSee('Đặng Minh Truy Vấn');
+        }
+        $this->get(route('admin.tenants.index', ['q' => 'nonexistent-qa-tenant']))->assertOk()
+            ->assertViewHas('tenants', fn ($tenants) => $tenants->total() === 0)
+            ->assertSee('Không tìm thấy khách thuê phù hợp.');
+        $this->actingAs($fixture['user'])->get(route('admin.tenants.index', ['q' => 'search-target']))->assertForbidden();
+    }
+
+    public function test_invoice_details_use_saved_readings_and_historical_effective_rates(): void
+    {
+        $fixture = $this->fixture('active');
+        $invoice = $this->monthlyInvoice($fixture['contract'], [
+            'electricity_old' => 1000, 'electricity_new' => 1100, 'electricity_usage' => 100, 'electricity_fee' => 400000,
+            'water_old' => 100, 'water_new' => 103, 'water_usage' => 3, 'water_fee' => 60000,
+        ]);
+        foreach (['tenant' => $fixture['user'], 'admin' => $this->user('admin')] as $role => $user) {
+            $this->actingAs($user)->get(route($role.'.invoices.show', $invoice))->assertOk()
+                ->assertSee('Chỉ số cũ: 1.000,00')->assertSee('Chỉ số mới: 1.100,00')
+                ->assertSee('Tiêu thụ: 100,00 kWh')->assertSee('Đơn giá bình quân: 4.000 đ/kWh')
+                ->assertSee('Tiêu thụ: 3,00 m³')->assertSee('Đơn giá bình quân: 20.000 đ/m³');
+        }
+        $this->actingAs($this->user('tenant'))->get(route('tenant.invoices.show', $invoice))->assertForbidden();
+    }
+
+    public function test_legacy_invoices_do_not_invent_a_rate_without_saved_usage(): void
+    {
+        $fixture = $this->fixture('active');
+        $invoice = $this->monthlyInvoice($fixture['contract'], ['electricity_fee' => 400000]);
+        $this->actingAs($fixture['user'])->get(route('tenant.invoices.show', $invoice))->assertOk()
+            ->assertSee('400.000đ')->assertSee('Hóa đơn chưa lưu lượng tiêu thụ.')
+            ->assertDontSee('Đơn giá bình quân:');
+
+        $invoice->update(['electricity_fee' => 0, 'electricity_usage' => 100, 'electricity_old' => 1000, 'electricity_new' => 1100]);
+        $this->get(route('tenant.invoices.show', $invoice))->assertOk()
+            ->assertSee('Tiêu thụ: 100,00 kWh')->assertSee('Đơn giá bình quân: 0 đ/kWh');
+    }
+
+    public function test_admin_contract_list_distinguishes_unfinished_and_cancelled_contracts(): void
+    {
+        $fixture = $this->fixture();
+        $this->actingAs($this->user('admin'))->get(route('admin.contracts.index'))->assertOk()
+            ->assertSee('Chờ hoàn tất thủ tục');
+        $fixture['contract']->update(['status' => 'cancelled']);
+        $this->get(route('admin.contracts.index'))->assertOk()->assertSee('Đã hủy');
+    }
+
+    public function test_approved_tenant_can_resume_booking_after_logging_in_again(): void
+    {
+        $fixture = $this->fixture();
+        $this->actingAs($fixture['user']);
+
+        $this->get(route('tenant.dashboard'))->assertOk()
+            ->assertViewHas('pendingBooking', fn ($booking) => $booking->is($fixture['booking']))
+            ->assertSee('Yêu cầu thuê đã được duyệt')
+            ->assertSee(route('booking.show', $fixture['booking']), false)
+            ->assertSee(route('booking.index'), false)
+            ->assertDontSee('Bạn chưa có phòng');
+
+        foreach (['tenant.contracts.index', 'tenant.contracts.show'] as $route) {
+            $this->get(route($route, $route === 'tenant.contracts.show' ? $fixture['contract'] : []))
+                ->assertOk()->assertSee('Chờ hoàn tất thủ tục')->assertDontSee('Đã thanh lý', false);
+        }
+        $this->get(route('booking.show', $fixture['booking']))->assertOk()
+            ->assertSee(route('booking.documents.edit', $fixture['booking']), false);
+    }
+
+    public function test_dashboard_only_offers_the_users_unfinished_approved_booking(): void
+    {
+        $fixture = $this->fixture();
+        $this->actingAs($this->user('tenant'))->get(route('tenant.dashboard'))->assertOk()
+            ->assertViewHas('pendingBooking', null)
+            ->assertDontSee(route('booking.show', $fixture['booking']), false);
+
+        $fixture['booking']->update(['status' => 'expired']);
+        $fixture['contract']->update(['status' => 'cancelled']);
+        $this->actingAs($fixture['user'])->get(route('tenant.dashboard'))->assertOk()
+            ->assertViewHas('pendingBooking', null)->assertSee('Bạn chưa có phòng');
+        $this->get(route('tenant.contracts.show', $fixture['contract']))->assertOk()->assertSee('Đã hủy');
+
+        $fixture['booking']->update(['status' => 'approved']);
+        $fixture['contract']->update(['status' => 'active']);
+        $this->get(route('tenant.dashboard'))->assertOk()->assertViewHas('pendingBooking', null)
+            ->assertDontSee('Yêu cầu thuê đã được duyệt')->assertDontSee('Bạn chưa có phòng');
+    }
+
+    public function test_approval_notification_opens_the_request_only_for_its_owner(): void
+    {
+        $fixture = $this->fixture();
+        $notification = new \App\Notifications\Booking\BookingRequestApproved($fixture['booking']);
+        $stored = $fixture['user']->notifications()->create([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => $notification::class,
+            'data' => $notification->toArray($fixture['user']),
+        ]);
+
+        $this->actingAs($this->user('tenant'))->get(route('notifications.read', $stored->id))->assertNotFound();
+        $this->assertNull($stored->fresh()->read_at);
+        $this->actingAs($fixture['user'])->get(route('notifications.read', $stored->id))
+            ->assertRedirect(route('booking.show', $fixture['booking']));
+        $this->assertNotNull($stored->fresh()->read_at);
+    }
+
+    public function test_notifications_keep_supporting_existing_urls_and_missing_destinations(): void
+    {
+        $fixture = $this->fixture('active');
+        $invoice = $this->monthlyInvoice($fixture['contract']);
+        $stored = $fixture['user']->notifications()->create([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => \App\Notifications\NewInvoiceNotification::class,
+            'data' => ['url' => route('tenant.invoices.show', $invoice)],
+        ]);
+
+        $this->actingAs($fixture['user'])->get(route('notifications.read', $stored->id))
+            ->assertRedirect(route('tenant.invoices.show', $invoice));
+        $stored->update(['data' => ['message' => 'No destination']]);
+        $this->from(route('tenant.dashboard'))->get(route('notifications.read', $stored->id))
+            ->assertRedirect(route('tenant.dashboard'));
+    }
+
     private function fakeGateway(?callable $inspect = null): void
     {
         $gateway = Mockery::mock(PayOS::class);

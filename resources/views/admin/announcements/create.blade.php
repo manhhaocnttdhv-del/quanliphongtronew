@@ -66,7 +66,7 @@
                                 </div>
                             </div>
                             <div class="col-md-12">
-                                <div class="d-flex gap-4 p-3 bg-light rounded border">
+                                <div class="d-flex flex-wrap gap-4 p-3 bg-light rounded border">
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" id="is_pinned" name="is_pinned" value="1"
                                                {{ old('is_pinned') ? 'checked' : '' }}>

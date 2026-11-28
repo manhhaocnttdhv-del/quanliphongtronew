@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Contract;
 use App\Models\Invoice;
 use App\Models\Announcement;
+use App\Models\BookingRequest;
 
 class DashboardController extends Controller
 {
@@ -19,6 +20,12 @@ class DashboardController extends Controller
         $contract = Contract::whereHas('tenant', function($q) use ($user) {
             $q->where('user_id', $user->id);
         })->where('status', 'active')->with(['room.house'])->first();
+
+        $pendingBooking = BookingRequest::where('user_id', $user->id)
+            ->where('status', 'approved')
+            ->where('approved_at', '>=', now()->subHours(48))
+            ->whereHas('contract', fn ($query) => $query->where('status', 'draft'))
+            ->with(['room.house', 'contract', 'tenant'])->latest('approved_at')->first();
 
         $invoices = [];
         $unpaidAmount = 0;
@@ -35,12 +42,9 @@ class DashboardController extends Controller
         }
 
         // Lấy thông báo chung
-        $announcements = Announcement::whereNull('house_id');
-        if ($contract) {
-            $announcements = $announcements->orWhere('house_id', $contract->room->house_id);
-        }
-        $announcements = $announcements->latest()->take(5)->get();
+        $announcements = Announcement::visibleTo($user)->with('house')
+            ->orderByDesc('is_pinned')->orderByDesc('published_at')->take(5)->get();
 
-        return view('tenant.dashboard', compact('contract', 'invoices', 'unpaidAmount', 'announcements'));
+        return view('tenant.dashboard', compact('contract', 'pendingBooking', 'invoices', 'unpaidAmount', 'announcements'));
     }
 }

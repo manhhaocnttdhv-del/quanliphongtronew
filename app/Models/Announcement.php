@@ -16,6 +16,21 @@ class Announcement extends Model
         'published_at' => 'datetime',
     ];
 
+    public function scopePublished($query)
+    {
+        return $query->whereNotNull('published_at')->where('published_at', '<=', now());
+    }
+
+    public function scopeVisibleTo($query, User $user)
+    {
+        $houseIds = Contract::ongoing()->whereHas('tenant', fn ($query) => $query->where('user_id', $user->id))
+            ->join('rooms', 'rooms.id', '=', 'contracts.room_id')->select('rooms.house_id');
+
+        return $query->published()->where(function ($query) use ($houseIds) {
+            $query->whereNull('house_id')->orWhereIn('house_id', $houseIds);
+        });
+    }
+
     /**
      * Mối quan hệ: Thông báo thuộc về chi nhánh nào (null = toàn hệ thống).
      */

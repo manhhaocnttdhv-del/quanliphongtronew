@@ -8,6 +8,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/css/customer.css',
                 'resources/js/app.js',
+                'resources/js/number-inputs.js',
             ],
             refresh: true,
         }),
