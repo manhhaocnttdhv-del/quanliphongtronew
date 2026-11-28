@@ -3,16 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\BookingRequest;
 use App\Models\Contract;
 use App\Models\Room;
 use App\Models\Tenant;
-use Illuminate\Http\Request;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\DB;
-use App\Models\BookingRequest;
 use App\Services\Booking\RoomStatusSyncService;
-use Illuminate\Validation\ValidationException;
 use App\Services\InvoicePaymentService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ContractController extends Controller
 {
@@ -22,6 +22,7 @@ class ContractController extends Controller
         foreach ($contracts as $contract) {
             $this->completeDeposit($contract);
         }
+
         return view('admin.contracts.index', compact('contracts'));
     }
 
@@ -29,6 +30,7 @@ class ContractController extends Controller
     {
         $rooms = Room::where('status', 'available')->with('house')->get();
         $tenants = Tenant::with('user')->get();
+
         return view('admin.contracts.create', compact('rooms', 'tenants'));
     }
 
@@ -65,6 +67,7 @@ class ContractController extends Controller
     {
         $this->completeDeposit($contract);
         $contract->load(['room.house', 'tenant.user', 'invoices', 'bookingRequest.tenant']);
+
         return view('admin.contracts.show', compact('contract'));
     }
 
@@ -82,6 +85,7 @@ class ContractController extends Controller
     {
         $rooms = Room::with('house')->get();
         $tenants = Tenant::with('user')->get();
+
         return view('admin.contracts.edit', compact('contract', 'rooms', 'tenants'));
     }
 
@@ -117,6 +121,18 @@ class ContractController extends Controller
                 throw ValidationException::withMessages(['deposit_refund' => 'Tiền hoàn không được vượt quá tiền cọc.']);
             }
             $contract->update($validated);
+            if ($validated['status'] !== 'active') {
+                $contract->renewals()->whereIn('status', ['pending', 'offered'])
+                    ->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+                if ($validated['status'] === 'terminated') {
+                    $closingDate = $contract->terminated_at ?? today();
+                    if ($closingDate->lt($contract->start_date) || $closingDate->gt(today())) {
+                        throw ValidationException::withMessages(['terminated_at' => 'Ngày kết thúc phải nằm từ ngày bắt đầu thuê đến hôm nay.']);
+                    }
+                    app(\App\Services\ContractResidentService::class)->closeStays($contract, $closingDate, (int) auth()->id());
+                    $contract->update(['terminated_at' => $closingDate]);
+                }
+            }
             if ($booking && $validated['status'] === 'cancelled' && ! $booking->deposit_paid_at) {
                 $booking->update(['status' => 'cancelled', 'cancelled_at' => now(), 'last_status_changed_at' => now()]);
             }
@@ -130,6 +146,7 @@ class ContractController extends Controller
     public function destroy(Contract $contract)
     {
         $contract->delete();
+
         return redirect()->route('admin.contracts.index')->with('success', 'Đã xóa hợp đồng!');
     }
 
@@ -139,11 +156,15 @@ class ContractController extends Controller
     public function downloadPDF(Contract $contract)
     {
         $contract->load(['room.house', 'tenant.user']);
-        
+        $original = $contract->renewals()->where('status', 'approved')->reorder()->oldest('id')->first();
+        if ($original) {
+            $contract = clone $contract;
+            $contract->end_date = $original->previous_end_date;
+        }
         $pdf = Pdf::loadView('admin.contracts.pdf', compact('contract'))
-                  ->setPaper('a4', 'portrait');
+            ->setPaper('a4', 'portrait');
 
-        return $pdf->download('hop-dong-' . $contract->id . '.pdf');
+        return $pdf->download('hop-dong-'.$contract->id.'.pdf');
     }
 
     public function transferForm(Contract $contract)
@@ -153,6 +174,7 @@ class ContractController extends Controller
         }
         $contract->load(['room.house', 'tenant.user']);
         $availableRooms = Room::where('status', 'available')->with('house')->get();
+
         return view('admin.contracts.transfer', compact('contract', 'availableRooms'));
     }
 
@@ -172,7 +194,7 @@ class ContractController extends Controller
         }
 
         $newRoom = Room::where('id', $validated['new_room_id'])->where('status', 'available')->first();
-        if (!$newRoom) {
+        if (! $newRoom) {
             return back()->withErrors(['Phòng mới không khả dụng!']);
         }
 
@@ -199,7 +221,7 @@ class ContractController extends Controller
             $contract->update([
                 'status' => 'terminated',
                 'terminated_at' => $validated['transfer_date'],
-                'notes' => $contract->notes . "\n[Chuyển sang P." . $newRoom->name . " ngày " . \Carbon\Carbon::parse($validated['transfer_date'])->format('d/m/Y') . "]"
+                'notes' => $contract->notes."\n[Chuyển sang P.".$newRoom->name.' ngày '.\Carbon\Carbon::parse($validated['transfer_date'])->format('d/m/Y').']',
             ]);
             app(RoomStatusSyncService::class)->recompute($rooms->get($contract->room_id));
 
@@ -213,8 +235,13 @@ class ContractController extends Controller
                 'monthly_price' => $validated['new_monthly_price'],
                 'occupants' => $contract->occupants,
                 'status' => 'active',
-                'notes' => "[Chuyển từ P." . $contract->room->name . " sang]\n" . ($validated['notes'] ?? ''),
+                'notes' => '[Chuyển từ P.'.$contract->room->name." sang]\n".($validated['notes'] ?? ''),
             ]);
+            app(\App\Services\ContractResidentService::class)->closeStays(
+                $contract, $validated['transfer_date'], (int) auth()->id(), $newContract
+            );
+            $contract->renewals()->whereIn('status', ['pending', 'offered'])
+                ->update(['status' => 'cancelled', 'cancelled_at' => now(), 'admin_note' => 'Hợp đồng đã chuyển sang phòng mới.']);
 
             // Đổi trạng thái phòng mới
             $newRoom->update(['status' => 'rented']);
@@ -245,8 +272,8 @@ class ContractController extends Controller
                 \App\Models\Invoice::create([
                     'contract_id' => $newContract->id,
                     'type' => 'adjustment',
-                    'month' => (int)\Carbon\Carbon::parse($validated['transfer_date'])->format('m'),
-                    'year' => (int)\Carbon\Carbon::parse($validated['transfer_date'])->format('Y'),
+                    'month' => (int) \Carbon\Carbon::parse($validated['transfer_date'])->format('m'),
+                    'year' => (int) \Carbon\Carbon::parse($validated['transfer_date'])->format('Y'),
                     'room_fee' => 0,
                     'electricity_fee' => 0,
                     'water_fee' => 0,

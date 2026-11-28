@@ -1,5 +1,6 @@
 <x-app-layout>
     <x-slot name="header">Xử Lý Sự Cố #{{ $maintenanceTicket->id }}</x-slot>
+    @if($maintenanceTicket->equipment)<p>Thiết bị: <a href="{{ route('admin.equipment.show', $maintenanceTicket->equipment) }}">{{ $maintenanceTicket->equipment->name }} · {{ $maintenanceTicket->equipment->asset_code }}</a></p>@endif
 
     <div class="row">
         <div class="col-lg-10 mx-auto">

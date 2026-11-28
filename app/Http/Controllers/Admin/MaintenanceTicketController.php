@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\MaintenanceTicket;
-use Illuminate\Http\Request;
 use App\Services\MaintenanceTicketService;
+use Illuminate\Http\Request;
 
 class MaintenanceTicketController extends Controller
 {
@@ -16,12 +16,13 @@ class MaintenanceTicketController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
-        
+
         if ($request->filled('priority')) {
             $query->where('priority', $request->priority);
         }
 
         $tickets = $query->paginate(15)->withQueryString();
+
         return view('admin.maintenance-tickets.index', compact('tickets'));
     }
 
@@ -34,18 +35,20 @@ class MaintenanceTicketController extends Controller
 
     public function store(Request $request)
     {
-        // 
+        //
     }
 
     public function show(MaintenanceTicket $maintenanceTicket)
     {
-        $maintenanceTicket->load(['contract.room.house', 'contract.tenant.user', 'updates.actor']);
+        $maintenanceTicket->load(['contract.room.house', 'contract.tenant.user', 'updates.actor', 'equipment']);
+
         return view('admin.maintenance-tickets.show', compact('maintenanceTicket'));
     }
 
     public function edit(MaintenanceTicket $maintenanceTicket)
     {
-        $maintenanceTicket->load(['contract.room.house', 'contract.tenant.user', 'updates.actor']);
+        $maintenanceTicket->load(['contract.room.house', 'contract.tenant.user', 'updates.actor', 'equipment']);
+
         return view('admin.maintenance-tickets.edit', compact('maintenanceTicket'));
     }
 
@@ -64,6 +67,7 @@ class MaintenanceTicketController extends Controller
     public function destroy(MaintenanceTicket $maintenanceTicket)
     {
         $maintenanceTicket->delete();
+
         return redirect()->route('admin.maintenance-tickets.index')->with('success', 'Đã xóa phiếu báo sự cố!');
     }
 }

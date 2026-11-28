@@ -31,6 +31,8 @@
 
                     <form action="{{ route('tenant.maintenance-tickets.store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
+                        <input type="hidden" name="contract_id" value="{{ $contract->id }}">
+                        <div class="mb-3"><label class="form-label" for="room_equipment_id">Thiết bị gặp sự cố</label><select id="room_equipment_id" name="room_equipment_id" class="form-select"><option value="">Sự cố chung của phòng / Khác</option>@foreach($equipment as $item)<option value="{{ $item->id }}" @selected(old('room_equipment_id', $selectedEquipmentId) == $item->id)>{{ $item->name }} · {{ $item->asset_code }}</option>@endforeach</select></div>
                         <div class="row">
                             <div class="col-md-12">
                                 <div class="form-group">

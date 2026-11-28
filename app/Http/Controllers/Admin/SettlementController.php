@@ -26,14 +26,16 @@ class SettlementController extends Controller
         $data = $request->validate(['draft' => 'nullable|uuid']);
         $draft = isset($data['draft']) ? $request->session()->get('settlement_previews.'.$data['draft']) : null;
         $draftInput = $draft && $draft['contract_id'] === $contract->id && $draft['expires'] >= now()->timestamp ? $draft['input'] : [];
+        $handovers = $contract->handovers()->where('kind', 'checkout')->where('status', 'completed')->get();
 
-        return view('admin.settlements.create', compact('contract', 'latest', 'deposit', 'draftInput'));
+        return view('admin.settlements.create', compact('contract', 'latest', 'deposit', 'draftInput', 'handovers'));
     }
 
     public function preview(Request $request, Contract $contract, ContractSettlementService $service)
     {
         $data = $request->validate([
             'checkout_date' => 'required|date|before_or_equal:today',
+            'handover_id' => 'nullable|integer|exists:room_handovers,id',
             'electricity_old' => 'required|numeric|min:0|max:9999999|decimal:0,2',
             'electricity_new' => 'required|numeric|min:0|max:9999999|decimal:0,2',
             'water_old' => 'required|numeric|min:0|max:9999999|decimal:0,2',

@@ -14,6 +14,7 @@
             <fieldset class="ops-form-section">
                 <legend>Bàn giao & tiền cọc</legend>
                 <div class="row g-3">
+                    <div class="col-12"><label class="form-label" for="handover_id">Biên bản trả phòng đã xác nhận</label><select id="handover_id" name="handover_id" class="form-select"><option value="">Chưa liên kết biên bản chi tiết</option>@foreach($handovers as $handover)<option value="{{ $handover->id }}" @selected(old('handover_id', $draftInput['handover_id'] ?? null) == $handover->id)>#{{ $handover->id }} · {{ $handover->handover_on->format('d/m/Y') }} · Điện {{ $handover->electricity_value }} / Nước {{ $handover->water_value }}</option>@endforeach</select><small class="text-muted">Ngày và chỉ số chốt phải khớp biên bản được chọn. <a href="{{ route('admin.handovers.create', [$contract,'kind'=>'checkout']) }}">Lập biên bản trả phòng</a></small></div>
                     <div class="col-md-6"><label class="form-label" for="checkout_date">Ngày bàn giao</label><input id="checkout_date" type="date" name="checkout_date" value="{{ $checkoutDate }}" min="{{ $contract->start_date->toDateString() }}" max="{{ today()->toDateString() }}" class="form-control" required></div>
                     <div class="col-md-6"><label class="form-label" for="deposit_held">Cọc thực tế đang giữ (đ)</label><input id="deposit_held" type="text" data-number-input inputmode="numeric" data-min="0" data-max="{{ $deposit }}" name="deposit_held" value="{{ $depositValue }}" class="form-control" required></div>
                 </div>

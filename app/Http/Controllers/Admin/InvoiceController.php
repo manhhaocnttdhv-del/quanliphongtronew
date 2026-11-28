@@ -3,17 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Invoice;
 use App\Models\Contract;
+use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Room;
-use App\Models\MeterReading;
 use App\Models\Setting;
-use App\Models\User;
 use App\Notifications\NewInvoiceNotification;
 use App\Notifications\OverdueInvoiceNotification;
-use Illuminate\Http\Request;
 use Carbon\Carbon;
-use App\Models\Payment;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -38,12 +36,14 @@ class InvoiceController extends Controller
         }
 
         $invoices = $query->paginate(15)->withQueryString();
+
         return view('admin.invoices.index', compact('invoices'));
     }
 
     public function create(Request $request)
     {
         $contracts = Contract::where('status', 'active')->with(['room.house', 'tenant.user'])->get();
+
         return view('admin.invoices.create', compact('contracts'));
     }
 
@@ -82,6 +82,7 @@ class InvoiceController extends Controller
                 throw ValidationException::withMessages(['room_fee' => 'Tổng hóa đơn vượt giới hạn cho phép.']);
             }
             $invoice = new Invoice(['due_date' => $validated['due_date']]);
+
             return Invoice::create($validated + [
                 'type' => 'monthly', 'electricity_usage' => $validated['electricity_new'] - $validated['electricity_old'],
                 'water_usage' => $validated['water_new'] - $validated['water_old'],
@@ -102,6 +103,7 @@ class InvoiceController extends Controller
     public function show(Invoice $invoice)
     {
         $invoice->load(['contract.room.house', 'contract.tenant.user', 'payments.resolution', 'paymentOrders']);
+
         return view('admin.invoices.show', compact('invoice'));
     }
 
@@ -110,6 +112,7 @@ class InvoiceController extends Controller
         if ($invoice->type === 'deposit' || $invoice->voided_at) {
             return redirect()->route('admin.invoices.show', $invoice)->with('error', 'Hóa đơn cọc được xử lý trong luồng đặt phòng.');
         }
+
         return view('admin.invoices.edit', compact('invoice'));
     }
 
@@ -163,7 +166,7 @@ class InvoiceController extends Controller
                 'water_fee' => $validated['water_fee'],
                 'room_fee' => $validated['room_fee'],
                 'service_fee' => $validated['service_fee'],
-                'notes'       => $validated['notes'] ?? null,
+                'notes' => $validated['notes'] ?? null,
             ] + $invoice->balanceAttributes($total, $paid));
             if ($difference > 0) {
                 Payment::create([
@@ -175,6 +178,7 @@ class InvoiceController extends Controller
                     'note' => 'Quản lý ghi nhận thu tiền.',
                 ]);
             }
+
             return $invoice;
         }, 3);
 
@@ -187,9 +191,9 @@ class InvoiceController extends Controller
                     ->notifications()
                     ->where('type', OverdueInvoiceNotification::class)
                     ->whereJsonContains('data->type', 'overdue_invoice')
-                    ->where('data->url', 'LIKE', '%/invoices/' . $invoice->id)
+                    ->where('data->url', 'LIKE', '%/invoices/'.$invoice->id)
                     ->exists();
-                if (!$alreadyNotified) {
+                if (! $alreadyNotified) {
                     $invoice->contract->tenant->user->notify(new OverdueInvoiceNotification($invoice));
                 }
             }
@@ -201,6 +205,7 @@ class InvoiceController extends Controller
     public function destroy(Invoice $invoice)
     {
         $invoice->delete();
+
         return redirect()->route('admin.invoices.index')->with('success', 'Đã xóa hóa đơn!');
     }
 
@@ -209,23 +214,23 @@ class InvoiceController extends Controller
         $request->validate([
             'contract_id' => 'required|exists:contracts,id',
             'month' => 'required|integer|min:1|max:12',
-            'year' => 'required|integer'
+            'year' => 'required|integer',
         ]);
 
         $contract = Contract::with(['room.services'])->findOrFail($request->contract_id);
         $room = $contract->room;
 
         // Tiền phòng mặc định
-        $roomFee = $contract->monthly_price;
+        $roomFee = $contract->monthlyPriceOn(\Carbon\Carbon::create($request->integer('year'), $request->integer('month'), 1)->startOfDay());
 
         // Lấy chỉ số cũ từ hóa đơn gần nhất
         $lastInvoice = Invoice::monthly()->where('contract_id', $contract->id)
-            ->where(function($q) use ($request) {
+            ->where(function ($q) use ($request) {
                 $q->where('year', '<', $request->year)
-                  ->orWhere(function($q2) use ($request) {
-                      $q2->where('year', $request->year)
-                         ->where('month', '<', $request->month);
-                  });
+                    ->orWhere(function ($q2) use ($request) {
+                        $q2->where('year', $request->year)
+                            ->where('month', '<', $request->month);
+                    });
             })
             ->orderBy('year', 'desc')
             ->orderBy('month', 'desc')

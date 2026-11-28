@@ -7,6 +7,7 @@
         @include('admin.settlements.breakdown', ['breakdown' => $settlement->breakdown])
         <p>Công nợ hiện tại: <strong>{{ number_format($currentDebt, 0, ',', '.') }} đ</strong> / <a href="{{ route('admin.invoices.show', $settlement->invoice) }}">Hóa đơn quyết toán #{{ $settlement->invoice_id }}</a></p>
         <h2 class="h6 mt-4">Biên bản bàn giao</h2><p class="ops-preline text-break">{{ $settlement->handover_notes }}</p>
+        @if($settlement->handover_id)<a href="{{ route('admin.handovers.show', $settlement->handover_id) }}">Xem biên bản kiểm kê & ảnh #{{ $settlement->handover_id }}</a>@endif
         @if($settlement->refund_due > 0)
         <section class="border-top mt-4 pt-4 d-print-none">
             <h2 class="h5">{{ $settlement->refunded_at ? 'Đã hoàn cọc' : 'Chờ hoàn cọc' }}</h2>

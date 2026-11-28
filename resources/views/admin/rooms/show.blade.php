@@ -1,5 +1,6 @@
 <x-app-layout>
     <x-slot name="header">Phòng {{ $room->name }}</x-slot>
+    <div class="d-flex gap-2 mb-3"><a class="btn btn-outline-primary" href="{{ route('admin.equipment.index', ['room_id'=>$room->id]) }}">Thiết bị trong phòng</a><a class="btn btn-primary" href="{{ route('admin.equipment.create', ['room_id'=>$room->id]) }}">Thêm thiết bị</a></div>
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="h5 mb-0">{{ $room->house->name }} / {{ $room->name }}</h2>
         <a href="{{ route('admin.rooms.edit', $room) }}" class="btn btn-primary"><i class="fas fa-pen me-1"></i>Chỉnh sửa</a>

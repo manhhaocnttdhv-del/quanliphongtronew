@@ -76,7 +76,7 @@ class InvoiceCalculationService
         }
         $rates = $this->rates($contract);
         $amounts = $this->utilities($input, $rates);
-        $amounts['room_fee'] = (int) $contract->monthly_price;
+        $amounts['room_fee'] = $contract->monthlyPriceOn($period);
         $amounts['service_fee'] = $rates['service_fee'];
         $total = $amounts['room_fee'] + $amounts['service_fee'] + $amounts['electricity_fee'] + $amounts['water_fee'];
         if ($total > 999999999999) {

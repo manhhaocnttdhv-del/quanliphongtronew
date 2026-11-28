@@ -1,5 +1,6 @@
 <x-app-layout>
     <x-slot name="header">Chi tiết Hợp Đồng HD-{{ str_pad($contract->id,4,'0',STR_PAD_LEFT) }}</x-slot>
+    <x-rental-contract-tools :contract="$contract" />
 
     @if($contract->bookingRequest)
     <x-rental-progress :booking="$contract->bookingRequest" />
@@ -72,7 +73,7 @@
                     <div class="row text-center">
                         <div class="col-4">
                             <p class="small opacity-75 mb-1">Giá thuê/tháng</p>
-                            <h4 class="fw-bold mb-0">{{ number_format($contract->monthly_price,0,',','.')}}đ</h4>
+                            <h4 class="fw-bold mb-0">{{ number_format($contract->current_monthly_price,0,',','.')}}đ</h4>
                         </div>
                         <div class="col-4">
                             <p class="small opacity-75 mb-1">Tiền cọc</p>

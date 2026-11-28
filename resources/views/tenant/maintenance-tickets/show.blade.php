@@ -1,5 +1,6 @@
 <x-app-layout>
     <x-slot name="header">Chi Tiết Sự Cố</x-slot>
+    @if($maintenanceTicket->equipment)<p>Thiết bị: <strong>{{ $maintenanceTicket->equipment->name }} · {{ $maintenanceTicket->equipment->asset_code }}</strong></p>@endif
 
     <div class="row">
         <div class="col-lg-8 mx-auto">

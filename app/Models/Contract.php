@@ -31,6 +31,7 @@ class Contract extends Model
         if ($this->transferred_to_contract_id || $this->settlement()->exists()) {
             return [$this->status];
         }
+
         return match ($this->status) {
             'draft' => ['draft', 'cancelled'],
             'active' => ['active', 'expired', 'terminated'],
@@ -43,6 +44,34 @@ class Contract extends Model
     public function bookingRequest()
     {
         return $this->hasOne(BookingRequest::class);
+    }
+
+    public function residents()
+    {
+        return $this->hasMany(ContractResident::class);
+    }
+
+    public function renewals()
+    {
+        return $this->hasMany(ContractRenewal::class)->orderByDesc('id');
+    }
+
+    public function handovers()
+    {
+        return $this->hasMany(RoomHandover::class)->orderByDesc('id');
+    }
+
+    public function monthlyPriceOn($date): int
+    {
+        $renewal = $this->renewals()->where('status', 'approved')->whereDate('effective_on', '<=', $date)
+            ->reorder()->orderByDesc('effective_on')->orderByDesc('id')->first();
+
+        return $renewal ? (int) $renewal->new_monthly_price : (int) $this->monthly_price;
+    }
+
+    public function getCurrentMonthlyPriceAttribute(): int
+    {
+        return $this->monthlyPriceOn(today());
     }
 
     public function scopeOngoing($query)

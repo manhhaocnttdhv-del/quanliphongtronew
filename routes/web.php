@@ -4,7 +4,11 @@ use App\Http\Controllers\Booking\BookingDepositController;
 use App\Http\Controllers\Booking\BookingDocumentController;
 use App\Http\Controllers\Booking\BookingRequestController as CustomerBookingRequestController;
 use App\Http\Controllers\Booking\BookingSignController;
+use App\Http\Controllers\ContractRenewalController;
+use App\Http\Controllers\ContractResidentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RoomEquipmentController;
+use App\Http\Controllers\RoomHandoverController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,15 +31,12 @@ Route::get('/payment/success', [\App\Http\Controllers\PaymentController::class, 
 Route::get('/payment/cancel', [\App\Http\Controllers\PaymentController::class, 'paymentCancel'])->name('payment.cancel');
 Route::post('/payment/payos_transfer_handler', [\App\Http\Controllers\PaymentController::class, 'handleWebhook']);
 
-
-
-
 // Admin Dashboard & CRUD - Chỉ Admin mới được vào
 Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     // /admin → /admin/dashboard
-    Route::get('/', fn() => redirect()->route('admin.dashboard'));
+    Route::get('/', fn () => redirect()->route('admin.dashboard'));
     Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
-    
+
     Route::resource('houses', \App\Http\Controllers\Admin\HouseController::class);
     Route::resource('rooms', \App\Http\Controllers\Admin\RoomController::class);
     Route::resource('tenants', \App\Http\Controllers\Admin\TenantController::class);
@@ -65,6 +66,24 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::resource('invoices', \App\Http\Controllers\Admin\InvoiceController::class);
     Route::resource('maintenance-tickets', \App\Http\Controllers\Admin\MaintenanceTicketController::class);
     Route::resource('announcements', \App\Http\Controllers\Admin\AnnouncementController::class);
+    Route::resource('equipment', RoomEquipmentController::class)->except(['destroy'])->parameters(['equipment' => 'equipment']);
+    Route::get('handovers', [RoomHandoverController::class, 'index'])->name('handovers.index');
+    Route::get('contracts/{contract}/handovers/create', [RoomHandoverController::class, 'create'])->name('handovers.create');
+    Route::post('contracts/{contract}/handovers', [RoomHandoverController::class, 'store'])->name('handovers.store');
+    Route::get('handovers/{handover}/edit', [RoomHandoverController::class, 'edit'])->name('handovers.edit');
+    Route::put('handovers/{handover}', [RoomHandoverController::class, 'update'])->name('handovers.update');
+    Route::get('handovers/{handover}', [RoomHandoverController::class, 'show'])->name('handovers.show');
+    Route::post('handovers/{handover}/submit', [RoomHandoverController::class, 'submit'])->name('handovers.submit');
+    Route::post('handovers/{handover}/cancel', [RoomHandoverController::class, 'cancel'])->name('handovers.cancel');
+    Route::get('handovers/{handover}/pdf', [RoomHandoverController::class, 'pdf'])->name('handovers.pdf');
+    Route::get('renewals', [ContractRenewalController::class, 'index'])->name('renewals.index');
+    Route::get('renewals/{renewal}', [ContractRenewalController::class, 'show'])->name('renewals.show');
+    Route::post('renewals/{renewal}/review', [ContractRenewalController::class, 'review'])->name('renewals.review');
+    Route::get('contracts/{contract}/residents', [ContractResidentController::class, 'index'])->name('residents.index');
+    Route::get('contracts/{contract}/residents/create', [ContractResidentController::class, 'create'])->name('residents.create');
+    Route::post('contracts/{contract}/residents', [ContractResidentController::class, 'store'])->name('residents.store');
+    Route::get('contracts/{contract}/residents/{resident}/edit', [ContractResidentController::class, 'edit'])->name('residents.edit');
+    Route::put('contracts/{contract}/residents/{resident}', [ContractResidentController::class, 'update'])->name('residents.update');
 
     // Booking Requests Management
     Route::get('booking-requests', [\App\Http\Controllers\Admin\BookingRequestController::class, 'index'])->name('booking-requests.index');
@@ -81,12 +100,33 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 Route::middleware(['auth', 'verified', 'role:tenant', \App\Http\Middleware\CompleteConfirmedDeposits::class])->prefix('tenant')->name('tenant.')->group(function () {
     Route::get('/dashboard', [\App\Http\Controllers\Tenant\DashboardController::class, 'index'])->name('dashboard');
     Route::resource('invoices', \App\Http\Controllers\Tenant\InvoiceController::class)->only(['index', 'show']);
-    Route::resource('contracts', \App\Http\Controllers\Tenant\ContractController::class)->only(['index', 'show']);
     Route::resource('maintenance-tickets', \App\Http\Controllers\Tenant\MaintenanceTicketController::class)->except(['edit', 'destroy']);
     Route::resource('announcements', \App\Http\Controllers\Tenant\AnnouncementController::class)->only(['index', 'show']);
 });
 
+// Rental history remains accessible to its owner after the tenant role is removed.
+Route::middleware(['auth', 'verified'])->prefix('tenant')->name('tenant.')->group(function () {
+    Route::resource('contracts', \App\Http\Controllers\Tenant\ContractController::class)->only(['index', 'show']);
+    Route::get('equipment', [RoomEquipmentController::class, 'index'])->name('equipment.index');
+    Route::get('equipment/{equipment}', [RoomEquipmentController::class, 'show'])->name('equipment.show');
+    Route::get('handovers', [RoomHandoverController::class, 'index'])->name('handovers.index');
+    Route::get('handovers/{handover}', [RoomHandoverController::class, 'show'])->name('handovers.show');
+    Route::post('handovers/{handover}/respond', [RoomHandoverController::class, 'respond'])->name('handovers.respond');
+    Route::get('handovers/{handover}/pdf', [RoomHandoverController::class, 'pdf'])->name('handovers.pdf');
+    Route::get('renewals', [ContractRenewalController::class, 'index'])->name('renewals.index');
+    Route::get('contracts/{contract}/renewals/create', [ContractRenewalController::class, 'create'])->name('renewals.create');
+    Route::post('contracts/{contract}/renewals', [ContractRenewalController::class, 'store'])->name('renewals.store');
+    Route::get('renewals/{renewal}', [ContractRenewalController::class, 'show'])->name('renewals.show');
+    Route::post('renewals/{renewal}/respond', [ContractRenewalController::class, 'respond'])->name('renewals.respond');
+    Route::get('contracts/{contract}/residents', [ContractResidentController::class, 'index'])->name('residents.index');
+    Route::get('contracts/{contract}/residents/create', [ContractResidentController::class, 'create'])->name('residents.create');
+    Route::post('contracts/{contract}/residents', [ContractResidentController::class, 'store'])->name('residents.store');
+    Route::get('contracts/{contract}/residents/{resident}/edit', [ContractResidentController::class, 'edit'])->name('residents.edit');
+    Route::put('contracts/{contract}/residents/{resident}', [ContractResidentController::class, 'update'])->name('residents.update');
+});
+
 Route::middleware('auth')->group(function () {
+    Route::get('handovers/{handover}/photos/{photo}', [RoomHandoverController::class, 'photo'])->name('handovers.photo');
     Route::get('/rental-documents/tenants/{tenant}/{side}', [\App\Http\Controllers\PrivateDocumentController::class, 'document'])->where('side', 'front|back')->name('rental-documents.show');
     Route::get('/rental-documents/contracts/{contract}/signature', [\App\Http\Controllers\PrivateDocumentController::class, 'signature'])->name('rental-documents.signature');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

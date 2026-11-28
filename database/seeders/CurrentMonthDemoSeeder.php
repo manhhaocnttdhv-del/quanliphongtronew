@@ -62,6 +62,7 @@ class CurrentMonthDemoSeeder extends Seeder
                     $rate = (int) ($service->pivot->custom_price ?? $service->price);
                     if (! in_array($service->type, ['electricity', 'water'], true)) {
                         $fees['service_fee'] += $rate;
+
                         continue;
                     }
                     $prefix = $service->type;
@@ -87,7 +88,8 @@ class CurrentMonthDemoSeeder extends Seeder
                     $fees[$prefix.'_usage'] = (float) $reading->new_value - (float) $reading->old_value;
                     $fees[$prefix.'_fee'] = (int) $reading->total_amount;
                 }
-                $total = (int) $contract->monthly_price + $fees['electricity_fee'] + $fees['water_fee'] + $fees['service_fee'];
+                $periodPrice = $contract->monthlyPriceOn($period);
+                $total = $periodPrice + $fees['electricity_fee'] + $fees['water_fee'] + $fees['service_fee'];
                 $paid = match ($index % 5) {
                     0, 1, 2 => $total,
                     3 => (int) (floor($total / 200000) * 100000),
@@ -96,7 +98,7 @@ class CurrentMonthDemoSeeder extends Seeder
                 $due = $period->day($index % 5 === 3 ? min(28, $period->daysInMonth) : 10);
                 $invoice = Invoice::create($fees + [
                     'contract_id' => $contract->id, 'type' => 'monthly',
-                    'month' => $period->month, 'year' => $period->year, 'room_fee' => $contract->monthly_price,
+                    'month' => $period->month, 'year' => $period->year, 'room_fee' => $periodPrice,
                     'total' => $total, 'paid_amount' => $paid, 'debt' => $total - $paid,
                     'due_date' => $due, 'status' => $paid >= $total ? 'paid' : ($due->lt($asOf->startOfDay()) ? 'overdue' : ($paid ? 'partial' : 'unpaid')),
                     'notes' => '[DEMO-'.$period->format('Ym').'] Dữ liệu minh họa vận hành tháng '.$period->format('m/Y').'.',

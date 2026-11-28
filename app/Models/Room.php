@@ -74,6 +74,11 @@ class Room extends Model
         return $this->hasMany(Contract::class);
     }
 
+    public function equipment()
+    {
+        return $this->hasMany(RoomEquipment::class);
+    }
+
     /**
      * Mối quan hệ: Các dịch vụ đang được gán cho phòng này (Điện, Nước, Rác,...).
      */

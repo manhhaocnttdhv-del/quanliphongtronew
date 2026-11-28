@@ -34,6 +34,19 @@ class ContractSettlementService
         if ($date->lt($contract->start_date) || $date->gt(today())) {
             throw ValidationException::withMessages(['checkout_date' => 'Ngày trả phòng phải từ ngày nhận phòng đến hôm nay.']);
         }
+        app(ContractResidentService::class)->validateClosingDate($contract, $date);
+        $handover = null;
+        if (! empty($input['handover_id'])) {
+            $handover = $contract->handovers()->whereKey($input['handover_id'])->first();
+            if (! $handover || $handover->kind !== 'checkout' || $handover->status !== 'completed'
+                || ! $handover->handover_on->equalTo($date)) {
+                throw ValidationException::withMessages(['handover_id' => 'Chọn biên bản trả phòng đã được hai bên xác nhận, cùng hợp đồng và cùng ngày trả phòng.']);
+            }
+            if ((float) $input['electricity_new'] !== (float) $handover->electricity_value
+                || (float) $input['water_new'] !== (float) $handover->water_value) {
+                throw ValidationException::withMessages(['handover_id' => 'Chỉ số chốt phải khớp biên bản bàn giao được chọn.']);
+            }
+        }
         if ($contract->invoices()->whereHas('payments', fn ($q) => $q->where('requires_review', true))->exists()) {
             throw ValidationException::withMessages(['contract' => 'Cần hoàn tất đối soát các khoản thu trước khi quyết toán.']);
         }
@@ -53,7 +66,7 @@ class ContractSettlementService
         $billed = $contract->invoices()->monthly()->where('month', $date->month)->where('year', $date->year)->exists();
         $start = $contract->start_date->gt($date->copy()->startOfMonth()) ? $contract->start_date : $date->copy()->startOfMonth();
         $days = $start->diffInDays($date) + 1;
-        $attributes['room_fee'] = $billed ? 0 : (int) round((int) $contract->monthly_price * $days / $date->daysInMonth);
+        $attributes['room_fee'] = $billed ? 0 : (int) round($contract->monthlyPriceOn($date->copy()->startOfMonth()) * $days / $date->daysInMonth);
         $attributes['service_fee'] = ($billed ? 0 : $rates['service_fee']) + (int) $input['damage_fee'] + (int) $input['other_fee'];
         $total = $attributes['room_fee'] + $attributes['service_fee'] + $attributes['electricity_fee'] + $attributes['water_fee'];
         $held = (int) $input['deposit_held'];
@@ -68,6 +81,7 @@ class ContractSettlementService
         $applied = min($held, $oldDebt + $total);
 
         return [
+            'handover_id' => $handover?->id,
             'invoice' => $attributes + ['total' => $total],
             'old_debts' => $debts->map(fn ($invoice) => ['id' => $invoice->id, 'debt' => (int) $invoice->debt])->all(),
             'old_debt' => $oldDebt, 'damage_fee' => (int) $input['damage_fee'], 'other_fee' => (int) $input['other_fee'],
@@ -113,11 +127,15 @@ class ContractSettlementService
                 'breakdown' => $breakdown, 'deposit_held' => $breakdown['deposit_held'],
                 'deposit_applied' => $breakdown['deposit_applied'], 'refund_due' => $breakdown['refund_due'],
                 'cash_due' => $breakdown['cash_due'], 'handover_notes' => $input['handover_notes'], 'created_by' => $actor,
+                'handover_id' => $breakdown['handover_id'],
             ]);
             foreach ($invoices->where('type', 'deposit') as $deposit) {
                 $deposit->update(['voided_at' => now(), 'debt' => 0]);
             }
             $contract->update(['status' => 'terminated', 'terminated_at' => $date]);
+            app(ContractResidentService::class)->closeStays($contract, $date, $actor);
+            $contract->renewals()->whereIn('status', ['pending', 'offered'])
+                ->update(['status' => 'cancelled', 'cancelled_at' => now(), 'admin_note' => 'Hợp đồng đã quyết toán trả phòng.']);
             app(RoomStatusSyncService::class)->recompute($room);
             app(RoomStatusSyncService::class)->syncTenantRole($contract->tenant);
 

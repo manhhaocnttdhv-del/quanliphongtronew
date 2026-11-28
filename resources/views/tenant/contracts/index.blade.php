@@ -41,7 +41,7 @@
                                 {{ \Carbon\Carbon::parse($contract->start_date)->format('d/m/Y') }}
                                 → {{ \Carbon\Carbon::parse($contract->end_date)->format('d/m/Y') }}
                                 &middot;
-                                <span class="text-primary fw-semibold">{{ number_format($contract->monthly_price,0,',','.')}}đ/tháng</span>
+                                <span class="text-primary fw-semibold">{{ number_format($contract->current_monthly_price,0,',','.')}}đ/tháng</span>
                             </p>
                         </div>
                     </div>

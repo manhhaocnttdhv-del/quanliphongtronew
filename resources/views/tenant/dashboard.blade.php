@@ -209,7 +209,7 @@
                     
                     <div class="room-stat-item d-flex justify-content-between align-items-center">
                         <span class="text-muted"><i class="fas fa-money-bill-wave me-2"></i> Giá thuê</span>
-                        <span class="fw-bold text-white fs-5">{{ number_format($contract->monthly_price,0,',','.')}}<small class="fw-normal fs-6">đ</small></span>
+                        <span class="fw-bold text-white fs-5">{{ number_format($contract->current_monthly_price,0,',','.')}}<small class="fw-normal fs-6">đ</small></span>
                     </div>
                     
                     <div class="room-stat-item d-flex justify-content-between align-items-center">

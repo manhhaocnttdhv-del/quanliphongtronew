@@ -19,7 +19,7 @@
                         <div class="col-md-4">
                             <small class="text-muted">Giá thuê / Tiền cọc</small>
                             <p class="fw-bold mb-0">
-                                {{ number_format($contract->monthly_price,0,',','.')}}đ/tháng
+                                {{ number_format($contract->current_monthly_price,0,',','.')}}đ/tháng
                                 · Cọc: {{ number_format($contract->deposit,0,',','.')}}đ
                             </p>
                         </div>

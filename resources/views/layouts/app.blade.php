@@ -169,6 +169,9 @@
                             <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
                             <h4 class="text-section">Vận hành</h4>
                         </li>
+                        @foreach([['equipment','fas fa-cubes','Thiết bị phòng'],['handovers','fas fa-clipboard-check','Bàn giao phòng'],['renewals','fas fa-calendar-plus','Gia hạn hợp đồng']] as [$section,$icon,$label])
+                        <li class="nav-item {{ request()->routeIs('admin.'.$section.'.*') ? 'active' : '' }}"><a href="{{ route('admin.'.$section.'.index') }}"><i class="{{ $icon }}" aria-hidden="true"></i><p>{{ $label }}</p></a></li>
+                        @endforeach
                         <li class="nav-item {{ request()->routeIs('admin.maintenance-tickets.*') ? 'active' : '' }}">
                             <a href="{{ route('admin.maintenance-tickets.index') }}">
                                 <i class="fas fa-tools"></i>
@@ -215,11 +218,14 @@
                                 <i class="fas fa-file-invoice-dollar"></i><p>Hóa đơn</p>
                             </a>
                         </li>
-                        <li class="nav-item {{ request()->routeIs('tenant.contracts.*') ? 'active' : '' }}">
+                        <li class="nav-item {{ request()->routeIs('tenant.contracts.*', 'tenant.residents.*') ? 'active' : '' }}">
                             <a href="{{ route('tenant.contracts.index') }}">
                                 <i class="fas fa-file-contract"></i><p>Hợp đồng</p>
                             </a>
                         </li>
+                        @foreach([['equipment','fas fa-cubes','Thiết bị phòng'],['handovers','fas fa-clipboard-check','Bàn giao phòng'],['renewals','fas fa-calendar-plus','Gia hạn hợp đồng']] as [$section,$icon,$label])
+                        <li class="nav-item {{ request()->routeIs('tenant.'.$section.'.*') ? 'active' : '' }}"><a href="{{ route('tenant.'.$section.'.index') }}"><i class="{{ $icon }}" aria-hidden="true"></i><p>{{ $label }}</p></a></li>
+                        @endforeach
                         <li class="nav-item {{ request()->routeIs('tenant.maintenance-tickets.*') ? 'active' : '' }}">
                             <a href="{{ route('tenant.maintenance-tickets.index') }}">
                                 <i class="fas fa-tools"></i><p>Báo cáo sự cố</p>

@@ -26,6 +26,7 @@
             @forelse($rows as $i => $row)
             @php
                 $contract = $row['contract'];
+                $periodPrice = $contract->monthlyPriceOn($period);
                 $selected = old('rows') ? old('rows.'.$i.'.selected') : (! $draft || ! empty($draftRows->get($contract->id)['selected']));
                 $readings = [];
                 foreach (['electricity', 'water'] as $type) {
@@ -33,12 +34,12 @@
                         $readings[$type.'_'.$suffix] = old('rows.'.$i.'.'.$type.'_'.$suffix, $draftRows->get($contract->id)[$type.'_'.$suffix] ?? $row[$type.'_old']);
                     }
                 }
-                $estimate = (int) $contract->monthly_price + $row['rates']['service_fee']
+                $estimate = $periodPrice + $row['rates']['service_fee']
                     + (int) round(max(0, (float) $readings['electricity_new'] - (float) $readings['electricity_old']) * $row['rates']['electricity_price'])
                     + (int) round(max(0, (float) $readings['water_new'] - (float) $readings['water_old']) * $row['rates']['water_price']);
                 if (! $row['exists'] && $selected) { $selectedCount++; $estimatedTotal += $estimate; }
             @endphp
-            <article class="billing-room {{ $row['exists'] ? 'is-billed' : '' }}" aria-labelledby="room-{{ $contract->id }}" data-billing-room data-base="{{ (int) $contract->monthly_price + $row['rates']['service_fee'] }}">
+            <article class="billing-room {{ $row['exists'] ? 'is-billed' : '' }}" aria-labelledby="room-{{ $contract->id }}" data-billing-room data-base="{{ $periodPrice + $row['rates']['service_fee'] }}">
                 <div class="billing-room-identity">
                     @if(! $row['exists'])
                     <label class="ops-check"><input class="row-selection" type="checkbox" name="rows[{{ $i }}][selected]" value="1" @checked($selected) aria-label="Chọn phòng {{ $contract->room->name }}"><strong id="room-{{ $contract->id }}">Phòng {{ $contract->room->name }}</strong></label>
@@ -59,7 +60,7 @@
                     <small id="{{ $type }}-error-{{ $contract->id }}" class="ops-field-error" data-meter-error hidden></small>
                 </fieldset>
                 @endforeach
-                <dl class="billing-fees"><div><dt>Tiền phòng</dt><dd>{{ number_format($contract->monthly_price, 0, ',', '.') }} đ</dd></div><div><dt>Dịch vụ</dt><dd>{{ number_format($row['rates']['service_fee'], 0, ',', '.') }} đ</dd></div></dl>
+                <dl class="billing-fees"><div><dt>Tiền phòng</dt><dd>{{ number_format($periodPrice, 0, ',', '.') }} đ</dd></div><div><dt>Dịch vụ</dt><dd>{{ number_format($row['rates']['service_fee'], 0, ',', '.') }} đ</dd></div></dl>
                 <div class="billing-estimate"><span>Tạm tính</span><output data-room-total>{{ number_format($estimate, 0, ',', '.') }} đ</output></div>
                 @else<div class="billing-billed-status"><i class="fas fa-check-circle text-success" aria-hidden="true"></i> Đã lập hóa đơn kỳ {{ $period->format('m/Y') }}</div>@endif
             </article>
