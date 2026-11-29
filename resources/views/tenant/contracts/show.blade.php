@@ -157,7 +157,7 @@
                                 @foreach($contract->invoices->sortByDesc('created_at')->take(6) as $invoice)
                                 <tr>
                                     <td>
-                                        <div class="fw-semibold">Tháng {{ $invoice->month }}/{{ $invoice->year }}</div>
+                                        <div class="fw-semibold">{{ $invoice->type === 'deposit' ? 'Tiền đặt cọc' : ($invoice->type === 'adjustment' ? 'Điều chỉnh' : 'Tháng '.$invoice->month.'/'.$invoice->year) }}</div>
                                         <small class="text-muted">Hạn: {{ \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') }}</small>
                                     </td>
                                     <td class="text-end">

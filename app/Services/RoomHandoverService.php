@@ -33,9 +33,15 @@ class RoomHandoverService
                 $date = Carbon::parse($data['handover_on']);
                 $allowed = $contract->status === 'active'
                     || ($kind === 'checkout' && $contract->status === 'terminated' && ($contract->settlement()->exists() || $contract->transferred_to_contract_id));
-                if (! $allowed || $date->lt($contract->start_date) || $date->gt(today())
+                if (! $allowed || $date->lt($contract->start_date)
                     || ($contract->terminated_at && $date->toDateString() !== $contract->terminated_at->toDateString())) {
-                    throw ValidationException::withMessages(['handover_on' => 'Ngày bàn giao phải trong thời gian thuê, không ở tương lai và khớp ngày trả phòng nếu hợp đồng đã kết thúc.']);
+                    throw ValidationException::withMessages(['handover_on' => 'Hợp đồng phải còn hiệu lực để bàn giao. Ngày bàn giao không được trước ngày bắt đầu thuê và phải khớp ngày trả phòng nếu hợp đồng đã kết thúc.']);
+                }
+                if ($kind === 'checkin' && $date->gt($contract->end_date)) {
+                    throw ValidationException::withMessages(['handover_on' => 'Ngày nhận phòng không được sau ngày kết thúc hợp đồng.']);
+                }
+                if ($kind === 'checkout' && $date->gt(today())) {
+                    throw ValidationException::withMessages(['handover_on' => 'Chỉ lập biên bản trả phòng cho ngày đã đến, không chọn ngày trong tương lai.']);
                 }
                 if ($contract->handovers()->where('kind', $kind)->where('id', '!=', $handover->id ?? 0)
                     ->whereIn('status', ['draft', 'awaiting_tenant', 'completed'])->exists()) {
@@ -115,10 +121,15 @@ class RoomHandoverService
             if ($handover->status !== 'draft' || (int) $handover->revision !== $revision) {
                 throw ValidationException::withMessages(['handover' => 'Biên bản đã thay đổi hoặc đã được gửi.']);
             }
+            if ($handover->kind === 'checkout' && $handover->handover_on->gt(today())) {
+                throw ValidationException::withMessages(['handover_on' => 'Chỉ xác nhận biên bản trả phòng khi ngày trả phòng đã đến.']);
+            }
             $allowed = $contract->status === 'active'
                 || ($handover->kind === 'checkout' && $contract->status === 'terminated'
                     && ($contract->settlement()->exists() || $contract->transferred_to_contract_id));
-            if (! $allowed || ($contract->terminated_at && ! $handover->handover_on->equalTo($contract->terminated_at))) {
+            if (! $allowed || $handover->handover_on->lt($contract->start_date)
+                || ($handover->kind === 'checkin' && $handover->handover_on->gt($contract->end_date))
+                || ($contract->terminated_at && ! $handover->handover_on->equalTo($contract->terminated_at))) {
                 throw ValidationException::withMessages(['handover' => 'Trạng thái hoặc ngày kết thúc hợp đồng đã đổi. Hãy kiểm tra lại biên bản.']);
             }
             $service = app(RoomEquipmentService::class);

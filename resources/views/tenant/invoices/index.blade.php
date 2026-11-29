@@ -26,7 +26,7 @@
                                 <span class="fw-bold">{{ $invoice->type === 'deposit' ? 'Tiền đặt cọc' : ($invoice->type === 'adjustment' ? 'Điều chỉnh' : 'Tháng '.$invoice->month.'/'.$invoice->year) }}</span>
                                 <br><small class="text-muted">Hạn: {{ \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') }}</small>
                             </td>
-                            <td class="text-primary fw-semibold" data-label="Phòng">P.{{ $invoice->contract->room->name }}</td>
+                            <td class="text-primary fw-semibold" data-label="Phòng">{{ $invoice->contract->room->name }}</td>
                             <td class="text-end fw-bold" data-label="Tổng cộng">{{ number_format($invoice->total,0,',','.')}}đ</td>
                             <td class="text-end text-muted" data-label="Đã trả">{{ number_format($invoice->paid_amount,0,',','.')}}đ</td>
                             <td class="text-end fw-bold {{ $invoice->debt > 0 ? 'text-danger' : 'text-success' }}" data-label="Còn nợ">

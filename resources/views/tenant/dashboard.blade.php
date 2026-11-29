@@ -202,7 +202,7 @@
                         <div class="d-inline-block bg-white bg-opacity-10 rounded-circle p-3 mb-3">
                             <i class="fas fa-home text-white fs-1"></i>
                         </div>
-                        <h2 class="text-white fw-bold mb-1" style="letter-spacing: 1px;">P.{{ $contract->room->name }}</h2>
+                        <h2 class="text-white fw-bold mb-1" style="letter-spacing: 1px;">Phòng {{ $contract->room->name }}</h2>
                         <h6 class="text-info mb-1">{{ $contract->room->house->name }}</h6>
                         <small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i> {{ $contract->room->house->address }}</small>
                     </div>
@@ -255,7 +255,7 @@
                                     @forelse($invoices as $invoice)
                                     <tr class="border-bottom">
                                         <td class="ps-4 py-3">
-                                            <div class="fw-bold text-dark">Tháng {{ $invoice->month }}/{{ $invoice->year }}</div>
+                                            <div class="fw-bold text-dark">{{ $invoice->type === 'deposit' ? 'Tiền đặt cọc' : ($invoice->type === 'adjustment' ? 'Điều chỉnh' : 'Tháng '.$invoice->month.'/'.$invoice->year) }}</div>
                                             <div class="small text-muted"><i class="far fa-calendar-alt me-1"></i> Hạn: {{ \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') }}</div>
                                         </td>
                                         <td class="text-end fw-bold text-dark py-3">{{ number_format($invoice->total,0,',','.')}}đ</td>

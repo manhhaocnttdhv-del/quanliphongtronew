@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">Chi Tiết Hóa Đơn Kỳ {{ $invoice->month }}/{{ $invoice->year }}</x-slot>
+    <x-slot name="header">{{ $invoice->type === 'deposit' ? 'Chi Tiết Hóa Đơn Đặt Cọc' : ($invoice->type === 'adjustment' ? 'Chi Tiết Hóa Đơn Điều Chỉnh' : 'Chi Tiết Hóa Đơn Kỳ '.$invoice->month.'/'.$invoice->year) }}</x-slot>
 
     <div class="row">
         <div class="col-lg-8">
@@ -29,7 +29,7 @@
                         </div>
                         <div class="col-6 text-end">
                             <p class="text-muted small mb-1">PHÒNG</p>
-                            <p class="fw-bold text-primary fs-5 mb-0">P.{{ $invoice->contract->room->name }}</p>
+                            <p class="fw-bold text-primary fs-5 mb-0">{{ $invoice->contract->room->name }}</p>
                             <p class="small text-muted mb-0">{{ $invoice->contract->room->house->name }}</p>
                             <p class="text-danger small mb-0">Hạn nộp: {{ \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') }}</p>
                         </div>

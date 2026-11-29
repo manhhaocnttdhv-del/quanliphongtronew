@@ -5,6 +5,8 @@
         $prefix = $admin ? 'admin' : 'tenant';
         $snapshot = $handover->snapshot;
         $conditions = \App\Models\RoomEquipment::CONDITIONS;
+        $futureHandover = $handover->handover_on->gt(today());
+        $awaitingCheckoutDate = $handover->kind === 'checkout' && $futureHandover;
     @endphp
     @include('admin.operations.errors')
     <div class="d-flex gap-2 flex-wrap align-items-center mb-4">
@@ -49,8 +51,13 @@
     @if($admin && $handover->status === 'draft')
     <div class="card"><div class="card-body"><form method="POST" action="{{ route('admin.handovers.submit', $handover) }}" data-submit-state>
         @csrf<input type="hidden" name="revision" value="{{ $handover->revision }}">
-        <label class="d-flex gap-2 align-items-start mb-3"><input type="checkbox" name="confirmed" value="1" class="mt-1" required><span>Tôi đã kiểm tra thiết bị, chỉ số và ảnh. Xác nhận phía quản lý và gửi nguyên nội dung này cho người thuê.</span></label>
-        <button class="btn btn-primary"><span data-submit-label>Xác nhận & gửi cho người thuê</span></button>
+        @if($futureHandover && $handover->kind === 'checkin')
+            <p class="alert alert-info" role="status">Ngày nhận phòng dự kiến {{ $handover->handover_on->format('d/m/Y') }}. Có thể xác nhận và gửi trước ngày này. Thời điểm xác nhận được lưu riêng; người thuê cần xác nhận phần của họ để hoàn tất biên bản.</p>
+        @elseif($awaitingCheckoutDate)
+            <p class="alert alert-info" role="status">Ngày trả phòng {{ $handover->handover_on->format('d/m/Y') }} chưa đến. Chỉ xác nhận biên bản trả phòng khi ngày trả phòng đã đến.</p>
+        @endif
+        <label class="d-flex gap-2 align-items-start mb-3"><input type="checkbox" name="confirmed" value="1" class="mt-1" @disabled($awaitingCheckoutDate) required><span>Tôi đã kiểm tra nội dung, thiết bị, chỉ số và ảnh của biên bản. Xác nhận phía quản lý và gửi nguyên nội dung này cho người thuê.</span></label>
+        <button class="btn btn-primary" @disabled($awaitingCheckoutDate)><span data-submit-label>Xác nhận & gửi cho người thuê</span></button>
     </form></div></div>
     @elseif(!$admin && $handover->status === 'awaiting_tenant')
     <div class="card"><div class="card-body">

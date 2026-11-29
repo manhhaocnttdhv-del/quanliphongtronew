@@ -266,6 +266,104 @@ class RoomLifecycleFeaturesTest extends TestCase
         $this->assertSame([], Storage::disk('private')->allFiles());
     }
 
+    public function test_future_contract_checkin_can_be_planned_edited_and_confirmed_before_handover_day(): void
+    {
+        $this->contract->update(['start_date' => '2026-12-01']);
+        $this->actingAs($this->admin)->get(route('admin.handovers.create', $this->contract))
+            ->assertOk()->assertSee('min="2026-12-01"', false)->assertSee('max="2026-12-31"', false)
+            ->assertSee('value="2026-12-01"', false)->assertSee('Có thể lập nháp và xác nhận gửi trước ngày nhận phòng dự kiến.');
+        $this->post(route('admin.handovers.store', $this->contract), $this->handoverInput(['handover_on' => '2026-12-01']))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $handover = RoomHandover::sole();
+        $this->put(route('admin.handovers.update', $handover), $this->handoverInput([
+            'handover_on' => '2026-12-02', 'revision' => $handover->revision,
+        ]))->assertRedirect()->assertSessionHasNoErrors();
+        $handover->refresh();
+        $response = $this->get(route('admin.handovers.show', $handover))->assertOk()
+            ->assertSee('Ngày nhận phòng dự kiến 02/12/2026. Có thể xác nhận và gửi trước ngày này.');
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
+        $xpath = new \DOMXPath($document);
+        $submitForm = '//form[@action="'.route('admin.handovers.submit', $handover).'"]';
+        $this->assertSame(1, $xpath->query($submitForm.'//button[not(@disabled)]')->length);
+        $this->assertSame(1, $xpath->query($submitForm.'//input[@name="confirmed" and not(@disabled)]')->length);
+        $this->post(route('admin.handovers.submit', $handover), ['revision' => $handover->revision])
+            ->assertSessionHasErrors('confirmed');
+        $this->assertSame('draft', $handover->refresh()->status);
+        Notification::assertNothingSent();
+        $this->actingAs($this->owner)->get(route('tenant.handovers.show', $handover))->assertNotFound();
+
+        $this->actingAs($this->admin);
+        $this->post(route('admin.handovers.submit', $handover), ['revision' => $handover->revision, 'confirmed' => 1])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('awaiting_tenant', $handover->refresh()->status);
+        $this->assertSame('2026-12-02', $handover->handover_on->toDateString());
+        $this->assertSame('2026-11-28', $handover->admin_confirmed_at->toDateString());
+        $this->assertNull($handover->tenant_confirmed_at);
+        Notification::assertSentTo($this->owner, \App\Notifications\RentalWorkflowNotification::class);
+        $this->actingAs($this->owner)->get(route('tenant.handovers.show', $handover))->assertOk();
+        $this->post(route('tenant.handovers.respond', $handover), [
+            'decision' => 'confirm', 'digest' => $handover->digest, 'confirmed' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('completed', $handover->refresh()->status);
+        $this->assertSame('2026-11-28', $handover->tenant_confirmed_at->toDateString());
+        $this->assertSame('2026-12-02', $handover->handover_on->toDateString());
+    }
+
+    public function test_checkin_dates_must_remain_within_the_contract_period(): void
+    {
+        $this->contract->update(['start_date' => '2026-12-01']);
+        foreach (['2026-11-30', '2027-01-01'] as $date) {
+            $this->actingAs($this->admin)->post(route('admin.handovers.store', $this->contract), $this->handoverInput([
+                'handover_on' => $date,
+            ]))->assertSessionHasErrors('handover_on');
+        }
+        $this->assertDatabaseCount('room_handovers', 0);
+    }
+
+    public function test_checkout_still_rejects_future_dates_including_when_kind_is_changed_on_edit(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.handovers.store', $this->contract), $this->handoverInput([
+            'kind' => 'checkout', 'handover_on' => '2026-12-01',
+        ]))->assertSessionHasErrors('handover_on');
+        $handover = $this->draft(['kind' => 'checkout']);
+        $this->put(route('admin.handovers.update', $handover), $this->handoverInput([
+            'kind' => 'checkin', 'handover_on' => '2026-12-01', 'revision' => 1,
+        ]))->assertSessionHasErrors('handover_on');
+        $this->assertSame('2026-11-28', $handover->refresh()->handover_on->toDateString());
+        $this->assertSame('checkout', $handover->kind);
+    }
+
+    public function test_future_contract_checkout_form_explains_why_it_cannot_be_saved(): void
+    {
+        $this->contract->update(['start_date' => '2026-12-01']);
+        $this->actingAs($this->admin)->get(route('admin.handovers.create', [$this->contract, 'kind' => 'checkout']))
+            ->assertOk()->assertSee('Chưa thể lập biên bản trả phòng trước ngày bắt đầu thuê.')
+            ->assertSee('disabled', false);
+    }
+
+    public function test_checkout_cannot_be_confirmed_before_its_date_even_if_saved_previously(): void
+    {
+        $handover = $this->draft(['kind' => 'checkout']);
+        $handover->update(['handover_on' => '2026-12-01']);
+        $this->actingAs($this->admin)->post(route('admin.handovers.submit', $handover), [
+            'revision' => $handover->revision, 'confirmed' => 1,
+        ])->assertSessionHasErrors('handover_on');
+        $this->assertSame('draft', $handover->refresh()->status);
+        $this->assertNull($handover->admin_confirmed_at);
+        Notification::assertNothingSent();
+    }
+
+    public function test_changed_contract_dates_prevent_sending_an_old_checkin_draft(): void
+    {
+        $handover = $this->draft();
+        $this->contract->update(['start_date' => '2026-12-01']);
+        $this->actingAs($this->admin)->post(route('admin.handovers.submit', $handover), ['revision' => 1, 'confirmed' => 1])
+            ->assertSessionHasErrors('handover');
+        $this->assertSame('draft', $handover->refresh()->status);
+        Notification::assertNothingSent();
+    }
+
     public function test_handover_rejects_stale_inventory_and_stale_revision(): void
     {
         $handover = $this->draft();

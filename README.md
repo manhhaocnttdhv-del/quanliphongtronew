@@ -196,9 +196,29 @@ Thư mục `public/build` được tạo bằng lệnh build trên máy triển 
 
 - **Thiết bị phòng**: admin thêm thiết bị theo phòng, mã duy nhất, số lượng, tình trạng, ngày mua và bảo hành. Mỗi lần thay đổi lưu lịch sử; thiết bị loại bỏ chuyển sang “Ngừng sử dụng”. Người thuê chỉ xem thiết bị của phòng đang thuê và có thể báo hỏng thiết bị đó. Sự cố và tiến độ sửa được liên kết vào lịch sử thiết bị.
 - **Bàn giao phòng**: từ chi tiết hợp đồng, admin lập biên bản nhận/trả phòng, kiểm kê đủ thiết bị, chốt chỉ số và tải ảnh (tối đa 10 ảnh, mỗi ảnh 5 MB). Lưu nháp rồi xác nhận gửi. Người thuê kiểm tra và xác nhận hoặc yêu cầu điều chỉnh. Nội dung đã gửi giữ nguyên; khi cần sửa, lập biên bản thay thế và giữ bản cũ. PDF hiển thị trạng thái và thời điểm xác nhận từng bên. Ảnh nằm trong vùng riêng tư, chỉ chủ hợp đồng và admin được truy cập. Xác nhận trên hệ thống bằng tài khoản đăng nhập, không phải chữ ký số có chứng thư.
+- **Ngày bàn giao**: có thể lập nháp và xác nhận gửi biên bản nhận phòng trước ngày chuyển vào, chọn ngày trong khoảng bắt đầu đến kết thúc hợp đồng. Ngày mặc định không trước ngày bắt đầu thuê. Ngày nhận phòng dự kiến và thời điểm mỗi bên xác nhận được lưu riêng; biên bản chỉ hoàn tất khi người thuê xác nhận. Biên bản trả phòng chỉ nhận ngày đã đến; nếu hợp đồng chưa bắt đầu, form giải thích lý do chưa thể lập.
 - **Người ở cùng**: từ chi tiết hợp đồng, admin hoặc chủ hợp đồng ghi tên, liên hệ, quan hệ, ngày sinh và ngày vào/ra. Sức chứa tính cả người đứng tên và các khoảng thời gian ở chồng nhau. Ngày ra là ngày không còn lưu trú. Chuyển phòng chuyển các lượt đang ở sang hợp đồng mới; quyết toán đóng lượt đang ở, lịch sử vẫn giữ.
 - **Gia hạn**: người thuê yêu cầu ngày kết thúc mới; admin gửi thời hạn và giá; người thuê đồng ý thì hợp đồng mới được cập nhật. Giá mới áp dụng từ ngày đầu tháng đầu tiên vào hoặc sau ngày liền kề hết hạn cũ (ví dụ hết hạn 15/12 thì giá mới từ 01/01). Trước đó vẫn dùng giá cũ. Hóa đơn hàng tháng, màn hình gợi ý tiền thuê và quyết toán dùng giá theo kỳ. Hóa đơn đã lập giữ nguyên; nếu đã có hóa đơn từ kỳ giá mới, cần xử lý hóa đơn trước khi gia hạn. Bản PDF hợp đồng gốc giữ thời hạn và giá ban đầu; lịch sử gia hạn nằm trong chi tiết hợp đồng. Yêu cầu đang chờ được đóng khi kết thúc hoặc chuyển phòng.
 
 Quyết toán có thể liên kết biên bản **trả phòng đã được hai bên xác nhận**. Khi liên kết, ngày trả và chỉ số điện nước phải trùng với biên bản. Hợp đồng cũ vẫn có thể quyết toán theo luồng nhập ghi chú hiện có.
 
 Trong database preview/demo/test ở môi trường local/testing, chạy `php artisan db:seed --class=RentalFeaturesDemoSeeder` để thêm dữ liệu minh họa cho các hợp đồng thuộc tài khoản `@demo.com`. Lệnh chạy lại không tạo trùng và không tự xác nhận bàn giao hay chấp nhận gia hạn thay người dùng.
+
+### Bổ sung thiết bị mẫu cho phòng
+
+Trong môi trường `local` hoặc `testing`, chạy riêng:
+
+```bash
+php artisan db:seed --class=RoomEquipmentSeeder
+```
+
+Seeder thêm điều hòa, quạt, khóa cửa, đèn LED, bình nóng lạnh và rèm cửa cho các
+phòng thuộc chi nhánh đang hoạt động, gồm cả phòng trống và phòng bảo trì.
+Phòng có giá từ 4 triệu/tháng được bổ sung giường, tủ quần áo, tủ lạnh và bàn làm việc.
+Thiết bị có ngày mua, bảo hành phù hợp và lịch sử tạo để thử luồng kiểm kê.
+Quạt của phòng đang bảo trì có tình trạng “Đang sửa”.
+
+Chạy lại không tạo trùng hoặc ghi đè thiết bị đã sửa/ngừng sử dụng; thiết bị nhập
+tay có cùng tên trong phòng cũng được giữ nguyên. Seeder không tạo hợp đồng,
+biên bản bàn giao hoặc yêu cầu gia hạn. `DatabaseSeeder` đã gọi seeder này khi
+khởi tạo dữ liệu mẫu đầy đủ; để bổ sung vào dữ liệu hiện có, chỉ chạy lệnh riêng ở trên.

@@ -155,20 +155,20 @@
                         <form method="POST" action="{{ route('admin.booking-requests.approve', $booking) }}" onsubmit="return confirm('Xác nhận duyệt yêu cầu này?')">
                             @csrf
                             <div class="mb-2">
-                                <label class="form-label small mb-0">Tiền cọc (VNĐ)</label>
-                                <input type="text" data-number-input inputmode="numeric" name="deposit_amount" class="form-control form-control-sm" value="{{ optional($booking->room)->price }}" data-min="0" required>
+                                <label for="deposit_amount" class="form-label small mb-0">Tiền cọc (VNĐ)</label>
+                                <input id="deposit_amount" type="text" data-number-input inputmode="numeric" name="deposit_amount" class="form-control form-control-sm" value="{{ optional($booking->room)->price }}" data-min="0" required>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label small mb-0">Ngày bắt đầu</label>
-                                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ optional($booking->desired_move_in_date)->toDateString() ?? now()->toDateString() }}" required>
+                                <label for="start_date" class="form-label small mb-0">Ngày bắt đầu</label>
+                                <input id="start_date" type="date" name="start_date" class="form-control form-control-sm" value="{{ optional($booking->desired_move_in_date)->toDateString() ?? now()->toDateString() }}" required>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label small mb-0">Ngày kết thúc</label>
-                                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ optional($booking->desired_move_in_date)->copy()->addMonths($booking->desired_lease_months)->toDateString() ?? now()->addMonths(12)->toDateString() }}" required>
+                                <label for="end_date" class="form-label small mb-0">Ngày kết thúc</label>
+                                <input id="end_date" type="date" name="end_date" class="form-control form-control-sm" value="{{ optional($booking->desired_move_in_date)->copy()->addMonths($booking->desired_lease_months)->toDateString() ?? now()->addMonths(12)->toDateString() }}" required>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label small mb-0">Ghi chú</label>
-                                <textarea name="admin_note" class="form-control form-control-sm" rows="2"></textarea>
+                                <label for="admin_note" class="form-label small mb-0">Ghi chú</label>
+                                <textarea id="admin_note" name="admin_note" class="form-control form-control-sm" rows="2"></textarea>
                             </div>
                             <button class="btn btn-success btn-sm w-100"><i class="fas fa-check me-1"></i>Duyệt</button>
                         </form>
@@ -181,8 +181,8 @@
                         <form method="POST" action="{{ route('admin.booking-requests.reject', $booking) }}" onsubmit="return confirm('Xác nhận từ chối yêu cầu này?')">
                             @csrf
                             <div class="mb-2">
-                                <label class="form-label small mb-0">Lý do từ chối <span class="text-danger">*</span></label>
-                                <textarea name="rejected_reason" class="form-control form-control-sm" rows="3" minlength="10" required placeholder="Tối thiểu 10 ký tự..."></textarea>
+                                <label for="rejected_reason" class="form-label small mb-0">Lý do từ chối <span class="text-danger">*</span></label>
+                                <textarea id="rejected_reason" name="rejected_reason" class="form-control form-control-sm" rows="3" minlength="10" required placeholder="Tối thiểu 10 ký tự..."></textarea>
                             </div>
                             <button class="btn btn-danger btn-sm w-100"><i class="fas fa-times me-1"></i>Từ chối</button>
                         </form>

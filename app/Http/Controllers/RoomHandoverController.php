@@ -35,6 +35,12 @@ class RoomHandoverController extends Controller
             'contract_id' => $contract->id, 'kind' => $request->input('kind', 'checkin'),
             'handover_on' => $contract->terminated_at ?? today(), 'electricity_value' => 0, 'water_value' => 0,
         ]);
+        if ($handover->handover_on->lt($contract->start_date)) {
+            $handover->handover_on = $contract->start_date;
+        }
+        if ($handover->kind === 'checkin' && $handover->handover_on->gt($contract->end_date)) {
+            $handover->handover_on = $contract->end_date;
+        }
         $latest = $contract->invoices()->monthly()->orderByDesc('year')->orderByDesc('month')->first();
         $handover->electricity_value = $latest?->electricity_new ?? 0;
         $handover->water_value = $latest?->water_new ?? 0;
@@ -141,7 +147,7 @@ class RoomHandoverController extends Controller
     {
         return [
             'kind' => ['required', 'in:checkin,checkout'], 'revision' => $editing ? 'required|integer|min:1' : 'nullable|integer|min:1',
-            'handover_on' => 'required|date|before_or_equal:today',
+            'handover_on' => 'required|date',
             'electricity_value' => 'required|numeric|min:0|max:9999999|decimal:0,2',
             'water_value' => 'required|numeric|min:0|max:9999999|decimal:0,2', 'notes' => 'nullable|string|max:5000',
             'items' => 'nullable|array|max:200',

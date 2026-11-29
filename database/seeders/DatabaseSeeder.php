@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             HouseRoomSeeder::class,
             ServiceSeeder::class,
             AdditionalRoomsSeeder::class,
+            RoomEquipmentSeeder::class,
             TenantContractSeeder::class,
             InvoicePaymentSeeder::class,
             AnnouncementSeeder::class,

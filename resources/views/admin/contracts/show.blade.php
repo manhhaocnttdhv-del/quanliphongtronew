@@ -111,7 +111,7 @@
                             <tbody>
                                 @foreach($contract->invoices->sortByDesc('created_at') as $inv)
                                 <tr>
-                                    <td class="fw-semibold">Tháng {{ $inv->month }}/{{ $inv->year }}</td>
+                                    <td class="fw-semibold">{{ $inv->type === 'deposit' ? 'Tiền đặt cọc' : ($inv->type === 'adjustment' ? 'Điều chỉnh' : 'Tháng '.$inv->month.'/'.$inv->year) }}</td>
                                     <td class="text-end fw-bold">{{ number_format($inv->total,0,',','.')}}đ</td>
                                     <td class="text-end text-success">{{ number_format($inv->paid_amount,0,',','.')}}đ</td>
                                     <td class="text-center">
